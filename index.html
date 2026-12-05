@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5d63">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Prospection terrain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* VOICE: outil de terrain, net et rapide, pensé pour le pouce
+   IDEA: le carnet de tournée du commercial, nuancier en marge
+   PICTURE: la liste de prospects + carte de la zone, au centre
+   COLOUR/TYPE: blanc, encre, teal profond, accent ocre ; Figtree
+   LAYOUT: nav latérale sur PC, barre basse sur mobile */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f7,#0d1416);--card:light-dark(#fff,#141d20);--ink:light-dark(#14161a,#e7eeee);--mute:light-dark(#5d666b,#93a2a6);--line:light-dark(#e2e6e7,#26353a);--pri:#0b5d63;--pri2:light-dark(#e3f0f0,#12373a);--acc:#d98a1c;--bad:#c0392b;--ok:#1e8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .5em;text-wrap:balance}h2{font-size:26px}h3{font-size:18px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;text-decoration:none;color:inherit;white-space:nowrap}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}.btn.s{min-height:36px;padding:0 10px;font-size:14px}.btn.d{color:var(--bad)}
+label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+.muted{color:var(--mute);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+nav.side{background:var(--pri);color:#fff;padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+nav.side .logo{font-weight:800;font-size:20px;padding:0 10px 16px;line-height:1.1}
+nav.side .logo span{display:block;font-weight:400;font-size:13px;opacity:.8}
+.nv{display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;color:#fff;background:none;border:0;cursor:pointer;font-weight:600;text-align:left;width:100%}
+.nv svg{width:22px;height:22px;flex:none}.nv[aria-current=true]{background:rgba(255,255,255,.16)}
+.swatch{display:flex;gap:4px;margin-top:auto;padding:10px}.swatch i{flex:1;height:8px;border-radius:2px}
+.me{padding:10px;font-size:13px;opacity:.9}.me select{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25);margin-top:4px}
+.me select option{color:#000}
+main{padding:clamp(16px,3vw,36px);max-width:1240px;width:100%}
+@media(max-width:820px){.app{grid-template-columns:1fr}nav.side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:900;justify-content:space-around}
+nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;text-align:center;justify-content:center}main{padding-bottom:96px}}
+.view{display:none}.view.on{display:block}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px;margin-bottom:16px}
+.top .who{display:none}@media(max-width:820px){.top .who{display:block;width:100%}}
+</style>
+<div class="app">
+<nav class="side" aria-label="Navigation">
+  <div class="logo">Prospection terrain<span>Visites &amp; prospects</span></div>
+  <button class="nv" data-v="prospects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Prospects</button>
+  <button class="nv" data-v="comptes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>Portefeuille</button>
+  <button class="nv" data-v="visites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Visites</button>
+  <button class="nv" data-v="bord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Équipe</button>
+  <button class="nv" data-v="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Réglages</button>
+  <div class="me">Commercial connecté<select id="meSel" aria-label="Commercial connecté"></select></div>
+  <div class="swatch"><i style="background:#0b5d63"></i><i style="background:#d98a1c"></i><i style="background:#c0392b"></i><i style="background:#e8e1d3"></i><i style="background:#2b3a55"></i></div>
+</nav>
+<main>
+
+<style>
+.sbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.seg{display:flex;gap:4px;background:var(--pri2);padding:4px;border-radius:12px;flex-wrap:wrap}
+.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;font-weight:600;cursor:pointer;white-space:nowrap;padding:0 10px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);color:var(--pri)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip b{font-weight:800;margin-right:4px}
+.grp{font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 0}
+.res{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}
+@media(max-width:1000px){.res{grid-template-columns:1fr}}
+.map{height:460px;border-radius:16px;border:1px solid var(--line);position:sticky;top:16px;z-index:1}
+@media(max-width:1000px){.map{height:300px;position:relative;top:0;order:-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h4{margin:0;font-size:17px;line-height:1.2}
+.meta{font-size:14px;color:var(--mute);margin:4px 0 8px}
+.acts{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--pri2);color:var(--pri);white-space:nowrap}
+.tag.a{background:#f6e3c6;color:#7a4a05}.tag.c{background:#d6efe0;color:#155d33}.tag.r{background:#f6d6d2;color:#8a2318}.tag.g{background:var(--line);color:var(--mute)}
+.count{font-weight:800;font-size:15px;margin:0 0 10px}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
+.note{font-size:13px;color:var(--mute);margin-top:8px}
+</style>
+<section class="view" id="v-prospects">
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne</div></div></div>
+  <div class="sbox">
+    <div class="seg" role="group" aria-label="Zone de recherche">
+      <button data-z="dep" aria-pressed="true">Départements</button>
+      <button data-z="cp" aria-pressed="false">Codes postaux / communes</button>
+      <button data-z="geo" aria-pressed="false">Autour de moi</button>
+    </div>
+    <div class="grid2">
+      <div id="z-dep"><label for="fDep">Départements (séparés par des virgules)</label><input id="fDep" placeholder="39, 25, 70" inputmode="numeric"></div>
+      <div id="z-cp" hidden><label for="fCp">Codes postaux ou communes</label><input id="fCp" placeholder="39600, Dole, Lons-le-Saunier"></div>
+      <div id="z-geo" hidden><label for="fRad">Rayon autour de ma position : <span id="radV">20</span> km</label><input id="fRad" type="range" min="1" max="50" value="20" style="padding:0"><div class="note" id="geoInfo">Position demandée au lancement de la recherche.</div></div>
+      <div><label for="fEff">Taille de l'entreprise</label><select id="fEff"><option value="">Toutes tailles</option><option value="01,02,03,11,12,21,22,31,32,41,42,51,52,53">1 salarié et plus</option><option value="11,12,21,22,31,32,41,42,51,52,53">10 salariés et plus</option><option value="21,22,31,32,41,42,51,52,53">50 salariés et plus</option></select></div>
+      <div><label for="fTxt">Mot-clé (facultatif)</label><input id="fTxt" placeholder="ex. carrosserie, peinture"></div>
+    </div>
+    <label>Activités (codes NAF / APE)</label>
+    <div id="nafPresets"></div>
+    <div class="grid2" style="margin-top:6px"><div><label for="fNaf">Autre code NAF</label><div style="display:flex;gap:6px"><input id="fNaf" placeholder="ex. 43.34Z ou 4334Z"><button class="btn" id="addNaf" type="button">Ajouter</button></div></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
+      <button class="btn p" id="go">Rechercher</button>
+      <label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:400"><input type="checkbox" id="fNew" style="width:20px;min-height:20px"> Masquer ceux déjà en portefeuille</label>
+    </div>
+  </div>
+  <div class="res">
+    <div><div class="count" id="rCount"></div><div id="rList"><div class="empty">Choisissez une zone et une ou plusieurs activités, puis lancez la recherche.</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="more" hidden>Charger plus</button><button class="btn" id="csvR" hidden>Exporter en CSV</button></div></div>
+    <div id="map" class="map"></div>
+  </div>
+</section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.filters>*{flex:1 1 160px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:700}tr.click{cursor:pointer}tr.click:hover{background:var(--pri2)}
+td.n{text-align:right;white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
+</style>
+<section class="view" id="v-comptes">
+  <div class="top"><div><h2>Portefeuille</h2><div class="muted" id="cSum"></div></div><button class="btn p" id="newAcc">+ Nouveau compte</button></div>
+  <div class="filters"><input id="cQ" placeholder="Rechercher un nom, une ville…" aria-label="Rechercher"><select id="cSt" aria-label="Statut"><option value="">Tous statuts</option></select><select id="cRep" aria-label="Commercial"></select></div>
+  <table class="stack"><thead><tr><th>Entreprise</th><th>Ville</th><th>Statut</th><th>Commercial</th><th>Dernière visite</th><th>Prochaine action</th></tr></thead><tbody id="cBody"></tbody></table>
+</section>
+
+<style>
+.todo{border-left:4px solid var(--acc)}.todo.late{border-left-color:var(--bad)}
+.tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tl .d{font-weight:800;font-size:15px;white-space:nowrap}.tl .d small{display:block;font-weight:400;color:var(--mute)}
+</style>
+<section class="view" id="v-visites">
+  <div class="top"><div><h2>Visites</h2><div class="muted">Compte-rendus et relances</div></div><button class="btn p" id="newVis">+ Saisir une visite</button></div>
+  <h3>À faire</h3><div id="todo"></div>
+  <h3 style="margin-top:20px">Journal</h3>
+  <div class="filters"><select id="vRep" aria-label="Commercial"></select><select id="vType" aria-label="Type"><option value="">Tous types</option></select></div>
+  <ul class="tl" id="vList"></ul>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpi b{display:block;font-size:clamp(28px,4vw,38px);line-height:1;font-weight:800;color:var(--pri)}.kpi.w b{color:var(--bad)}
+.kpi span{font-size:14px;color:var(--mute)}
+.bars{display:grid;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.bar{display:grid;grid-template-columns:90px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:16px;background:var(--pri);border-radius:4px;min-width:2px}
+</style>
+<section class="view" id="v-bord">
+  <div class="top"><div><h2 id="bTitle">Activité de l'équipe</h2><div class="muted">Vue responsable : tous les commerciaux</div></div><select id="bPer" style="width:auto"><option value="m">Ce mois-ci</option><option value="t">Ce trimestre</option><option value="y">Cette année</option></select></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2" style="gap:16px;align-items:start">
+    <div><h3>Par commercial</h3><table class="stack"><thead><tr><th>Commercial</th><th>Visites</th><th>Nouveaux prospects</th><th>Gagnés</th><th>En retard</th></tr></thead><tbody id="bRep"></tbody></table></div>
+    <div><h3>Visites par semaine</h3><div class="bars" id="bWeeks"></div></div>
+  </div>
+</section>
+
+<section class="view" id="v-reglages">
+  <div class="top"><div><h2>Réglages</h2><div class="muted">Équipe et sauvegardes</div></div></div>
+  <div class="grid2" style="gap:16px;align-items:start">
+    <div class="sbox"><h3>Commerciaux</h3><ul id="repList" style="padding-left:18px"></ul><div style="display:flex;gap:6px"><input id="repNew" placeholder="Prénom Nom" aria-label="Nouveau commercial"><button class="btn" id="repAdd">Ajouter</button></div></div>
+    <div class="sbox"><h3>Données</h3><p class="muted">Prototype : les données sont enregistrées dans ce navigateur, sur cet appareil. La version équipe les partagera entre tous les commerciaux.</p>
+      <div class="acts"><button class="btn" id="expJ">Sauvegarde (JSON)</button><button class="btn" id="expC">Portefeuille (CSV)</button><label class="btn" style="margin:0;color:inherit">Restaurer<input type="file" id="impJ" accept=".json" hidden></label><button class="btn" id="demo">Charger des exemples</button><button class="btn d" id="wipe">Tout effacer</button></div>
+      <p class="note" id="setMsg"></p></div>
+  </div>
+</section>
+</main>
+</div>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(640px,96vw);max-height:92vh;background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,20,22,.55)}
+.dh{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:18px 18px 0}.db{padding:0 18px 18px;overflow:auto}
+.x{width:44px;height:44px;border-radius:10px;border:0;background:var(--pri2);font-size:22px;cursor:pointer;flex:none}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:2000;font-weight:600;display:none}
+</style>
+<dialog id="dlg"><div class="dh"><h3 id="dT" style="margin-top:6px"></h3><button class="x" id="dX" aria-label="Fermer">×</button></div><div class="db" id="dB"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const API='https://recherche-entreprises.api.gouv.fr';
+const NAF=[
+ ['Bâtiment & finition',[['43.34Z','Travaux de peinture et vitrerie'],['43.31Z','Plâtrerie'],['43.39Z','Autres travaux de finition'],['43.32A','Menuiserie bois et PVC'],['43.91B','Couverture'],['41.20A','Construction de maisons']]],
+ ['Distribution',[['47.52A','Quincaillerie, peintures (< 400 m²)'],['47.52B','Quincaillerie, peintures (≥ 400 m²)'],['47.53Z','Tapis, papiers peints, revêtements'],['46.73A','Gros : bois et matériaux'],['46.73B','Gros : sanitaires et décoration'],['46.75Z','Gros : produits chimiques']]],
+ ['Industrie',[['25.61Z','Traitement et revêtement des métaux'],['25.11Z','Structures métalliques'],['25.62B','Mécanique industrielle'],['16.23Z','Charpentes et menuiseries'],['31.09B','Fabrication de meubles'],['28.30Z','Machines agricoles']]],
+ ['Auto & transport',[['45.20A','Réparation véhicules légers'],['45.20B','Réparation autres véhicules'],['29.20Z','Carrosseries et remorques'],['33.15Z','Réparation navale']]]];
+const NAFL={};NAF.forEach(g=>g[1].forEach(([c,l])=>NAFL[c]=l));
+const EFF={NN:'Non renseigné','00':'0 salarié','01':'1-2','02':'3-5','03':'6-9','11':'10-19','12':'20-49','21':'50-99','22':'100-199','31':'200-249','32':'250-499','41':'500-999','42':'1000-1999','51':'2000+','52':'5000+','53':'10000+'};
+const STAT=[['prospect','Prospect',''],['contact','En discussion','a'],['client','Client','c'],['perdu','Perdu','r'],['inactif','Inactif','g']];
+const STL=Object.fromEntries(STAT.map(s=>[s[0],s]));
+const TYPES=['Visite','Appel','Devis envoyé','Commande','Démonstration','E-mail'];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{const[a,b,c]=String(s).slice(0,10).split('-').map(Number);return new Date(a,b-1,c)};
+const fd=s=>s?pd(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2200)};
+
+/* ---------- données ---------- */
+let S={reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[]};
+try{const r=localStorage.getItem('crmp_v1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem('crmp_v1',JSON.stringify(S))}catch(e){toast('Enregistrement impossible sur cet appareil')}};
+const acc=id=>S.accounts.find(a=>a.id===id);
+const visOf=id=>S.visits.filter(v=>v.accountId===id).sort((a,b)=>b.date.localeCompare(a.date));
+const known=()=>new Set(S.accounts.flatMap(a=>[a.siret,a.siren]).filter(Boolean));
+
+/* ---------- navigation ---------- */
+const VIEWS=['prospects','comptes','visites','bord','reglages'];
+function show(v){if(!VIEWS.includes(v))v='prospects';$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.nv').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+ if(v==='prospects'&&map)setTimeout(()=>map.invalidateSize(),50);render()}
+$$('.nv').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+function repOpts(sel,all){sel.innerHTML=(all?'<option value="">Tous les commerciaux</option>':'')+S.reps.map(r=>`<option${r===S.me&&!all?' selected':''}>${esc(r)}</option>`).join('')}
+function fillMe(){repOpts($('#meSel'));$('#meSel').value=S.me;[$('#cRep'),$('#vRep')].forEach(s=>{const v=s.value;repOpts(s,true);s.value=v})}
+$('#meSel').onchange=e=>{S.me=e.target.value;save();render()};
+
+/* ---------- recherche prospects ---------- */
+let zone='dep',sel=new Set(['43.34Z','47.52A']),page=1,last=null,results=[],map=null,layer=null,myPos=null;
+function presets(){const extra=[...sel].filter(c=>!NAFL[c]);
+ $('#nafPresets').innerHTML=NAF.map(([g,l])=>`<div class="grp">${esc(g)}</div><div class="chips">${l.map(([c,t])=>`<button class="chip" data-c="${c}" aria-pressed="${sel.has(c)}"><b>${c}</b>${esc(t)}</button>`).join('')}</div>`).join('')+
+ (extra.length?`<div class="grp">Codes ajoutés</div><div class="chips">${extra.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="true"><b>${esc(c)}</b>retirer ×</button>`).join('')}</div>`:'');
+ $$('#nafPresets .chip').forEach(b=>b.onclick=()=>{const c=b.dataset.c;sel.has(c)?sel.delete(c):sel.add(c);presets()})}
+const normNaf=s=>{s=s.toUpperCase().replace(/[\s.]/g,'');return /^\d{4}[A-Z]$/.test(s)?s.slice(0,2)+'.'+s.slice(2):null};
+$('#addNaf').onclick=()=>{const c=normNaf($('#fNaf').value);if(!c)return toast('Format attendu : 43.34Z');sel.add(c);$('#fNaf').value='';presets()};
+$$('.seg button').forEach(b=>b.onclick=()=>{zone=b.dataset.z;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));['dep','cp','geo'].forEach(z=>$('#z-'+z).hidden=z!==zone)});
+$('#fRad').oninput=e=>$('#radV').textContent=e.target.value;
+
+async function cpList(txt){const out=[];for(let t of txt.split(',').map(x=>x.trim()).filter(Boolean)){
+ if(/^\d{5}$/.test(t)){out.push(t);continue}
+ try{const r=await fetch('https://geo.api.gouv.fr/communes?nom='+encodeURIComponent(t)+'&fields=codesPostaux,nom&boost=population&limit=1');const j=await r.json();if(j[0])out.push(...j[0].codesPostaux)}catch(e){}}
+ return [...new Set(out)]}
+function getPos(){return new Promise((ok,ko)=>{if(!navigator.geolocation)return ko(new Error('Géolocalisation indisponible'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>ko(new Error('Position refusée ou indisponible')),{enableHighAccuracy:true,timeout:15000})})}
+
+async function buildQuery(){const p=new URLSearchParams({per_page:25,page,etat_administratif:'A'});
+ if(!sel.size)throw new Error('Choisissez au moins une activité');
+ p.set('activite_principale',[...sel].join(','));
+ if($('#fEff').value)p.set('tranche_effectif_salarie',$('#fEff').value);
+ if($('#fTxt').value.trim())p.set('q',$('#fTxt').value.trim());
+ if(zone==='geo'){if(!myPos||page===1){$('#geoInfo').textContent='Localisation en cours…';myPos=await getPos();$('#geoInfo').textContent=`Position : ${myPos.latitude.toFixed(4)}, ${myPos.longitude.toFixed(4)}`}
+  p.set('lat',myPos.latitude);p.set('long',myPos.longitude);p.set('radius',$('#fRad').value);p.delete('q');p.delete('etat_administratif');return API+'/near_point?'+p}
+ if(zone==='dep'){const d=$('#fDep').value.split(/[,\s;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);if(!d.length)throw new Error('Indiquez au moins un département');p.set('departement',d.join(','))}
+ if(zone==='cp'){const c=await cpList($('#fCp').value);if(!c.length)throw new Error('Aucun code postal reconnu');p.set('code_postal',c.join(','))}
+ return API+'/search?'+p}
+
+function flatten(r){const zoneOk=e=>{if(zone==='dep'){const d=$('#fDep').value.split(/[,\s;]+/).map(x=>x.trim().toUpperCase());return d.some(x=>(e.code_postal||'').startsWith(x)||e.departement===x)}return true};
+ let ets=(r.matching_etablissements||[]).filter(e=>e.etat_administratif!=='F'&&zoneOk(e));
+ if(!ets.length)ets=[Object.assign({est_siege:true},r.siege||{})];
+ const dir=(r.dirigeants||[]).find(d=>d.type_dirigeant==='personne physique'||d.nom);
+ return ets.slice(0,5).map(e=>({siren:r.siren,siret:e.siret,nom:r.nom_complet||r.nom_raison_sociale,enseigne:(e.liste_enseignes||[])[0]||'',naf:e.activite_principale||r.activite_principale,adresse:e.adresse||'',cp:e.code_postal||'',ville:e.libelle_commune||'',lat:+e.latitude||null,lng:+e.longitude||null,effectif:r.tranche_effectif_salarie,creation:r.date_creation,siege:!!e.est_siege,
+  dirigeant:dir?(dir.prenoms?dir.prenoms.split(' ')[0]+' ':'')+(dir.nom||dir.denomination||'')+(dir.qualite?' ('+dir.qualite+')':''):''}))}
+
+async function search(reset){if(reset){page=1;results=[]}
+ const btn=$('#go');btn.disabled=true;btn.textContent='Recherche…';
+ try{const url=await buildQuery();const r=await fetch(url);if(r.status===429)throw new Error('Trop de requêtes, réessayez dans quelques secondes');if(!r.ok)throw new Error('Erreur du service ('+r.status+')');
+  last=await r.json();results=results.concat((last.results||[]).flatMap(flatten));renderResults()}
+ catch(e){$('#rCount').textContent='';if(reset)$('#rList').innerHTML=`<div class="empty">${esc(e.message)}</div>`;else toast(e.message)}
+ btn.disabled=false;btn.textContent='Rechercher'}
+$('#go').onclick=()=>search(true);$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;
+
+const pj=p=>`https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${encodeURIComponent(p.enseigne||p.nom)}&ou=${encodeURIComponent(p.ville)}`;
+const gm=p=>p.lat?`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.nom+' '+p.adresse)}`;
+function renderResults(){const k=known();let list=results;if($('#fNew').checked)list=list.filter(p=>!k.has(p.siret)&&!k.has(p.siren));
+ $('#rCount').textContent=last?`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés`:'';
+ $('#rList').innerHTML=list.length?list.map((p,i)=>{const own=k.has(p.siret)||k.has(p.siren);return `<div class="card"><h4>${esc(p.enseigne||p.nom)}</h4>
+  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)}<br><span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${own?' · <span class="tag c">En portefeuille</span>':''}</div>
+  <div class="acts">${own?'':`<button class="btn s p" data-add="${results.indexOf(p)}">+ Ajouter</button>`}<a class="btn s" href="${gm(p)}" target="_blank" rel="noopener">Itinéraire</a><a class="btn s" href="${pj(p)}" target="_blank" rel="noopener">Téléphone (Pages Jaunes)</a><a class="btn s" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${esc(p.siren)}" target="_blank" rel="noopener">Fiche</a></div></div>`}).join(''):'<div class="empty">Aucun résultat pour ces critères.</div>';
+ $$('[data-add]').forEach(b=>b.onclick=()=>{addFromResult(results[+b.dataset.add]);renderResults()});
+ $('#more').hidden=!last||last.page>=last.total_pages;$('#csvR').hidden=!results.length;drawMap(list)}
+function addFromResult(p){S.accounts.push({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,contact:p.dirigeant,tel:'',email:'',statut:'prospect',rep:S.me,notes:'',created:today()});save();toast('Ajouté au portefeuille de '+S.me)}
+
+function drawMap(list){if(!window.L)return;if(!map){map=L.map('map').setView([46.8,2.4],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map)}
+ if(layer)layer.remove();layer=L.layerGroup().addTo(map);const k=known(),pts=[];
+ list.filter(p=>p.lat).forEach(p=>{const own=k.has(p.siret)||k.has(p.siren);const m=L.circleMarker([p.lat,p.lng],{radius:8,color:'#fff',weight:2,fillColor:own?'#1e8a4c':'#d98a1c',fillOpacity:1}).addTo(layer);
+  const d=document.createElement('div');const b=document.createElement('b');b.textContent=p.enseigne||p.nom;d.append(b,document.createElement('br'),p.adresse);m.bindPopup(d);pts.push([p.lat,p.lng])});
+ if(zone==='geo'&&myPos){L.circleMarker([myPos.latitude,myPos.longitude],{radius:9,color:'#fff',weight:3,fillColor:'#0b5d63',fillOpacity:1}).addTo(layer).bindPopup('Vous êtes ici');pts.push([myPos.latitude,myPos.longitude])}
+ if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:13})}
+
+function csv(rows){return '﻿'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n')}
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.append(a);a.click();a.remove()}
+$('#csvR').onclick=()=>dl('prospects-'+today()+'.csv',csv([['SIREN','SIRET','Nom','Enseigne','NAF','Activité','Adresse','CP','Ville','Effectif','Dirigeant']].concat(results.map(p=>[p.siren,p.siret,p.nom,p.enseigne,p.naf,NAFL[p.naf]||'',p.adresse,p.cp,p.ville,EFF[p.effectif]||'',p.dirigeant]))),'text/csv');
+
+/* ---------- portefeuille ---------- */
+$('#cSt').innerHTML+=STAT.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
+$('#vType').innerHTML+=TYPES.map(t=>`<option>${t}</option>`).join('');
+['#cQ','#cSt','#cRep'].forEach(s=>$(s).oninput=renderAccounts);
+const tag=st=>{const s=STL[st]||STL.prospect;return `<span class="tag ${s[2]}">${s[1]}</span>`};
+function nextOf(id){return visOf(id).find(v=>v.nextDate&&!v.done)}
+function renderAccounts(){const q=$('#cQ').value.toLowerCase(),st=$('#cSt').value,rp=$('#cRep').value;
+ const list=S.accounts.filter(a=>(!st||a.statut===st)&&(!rp||a.rep===rp)&&(!q||(a.nom+' '+a.ville+' '+(a.raison||'')).toLowerCase().includes(q))).sort((a,b)=>a.nom.localeCompare(b.nom));
+ $('#cSum').textContent=`${S.accounts.length} comptes · ${S.accounts.filter(a=>a.statut==='client').length} clients · ${S.accounts.filter(a=>a.statut==='prospect').length} prospects`;
+ $('#cBody').innerHTML=list.length?list.map(a=>{const lv=visOf(a.id)[0],nx=nextOf(a.id);return `<tr class="click" data-id="${a.id}"><td><b>${esc(a.nom)}</b></td><td>${esc(a.ville)}</td><td>${tag(a.statut)}</td><td>${esc(a.rep)}</td><td>${lv?fd(lv.date):'—'}</td><td>${nx?esc(fd(nx.nextDate)+' · '+nx.next):''}</td></tr>`}).join(''):`<tr><td colspan="6"><div class="empty">Aucun compte. Ajoutez des prospects depuis la recherche, ou créez un compte.</div></td></tr>`;
+ $$('#cBody tr[data-id]').forEach(r=>r.onclick=()=>openAcc(r.dataset.id))}
+
+const dlg=$('#dlg');$('#dX').onclick=()=>dlg.close();
+function openDlg(t,h){$('#dT').textContent=t;$('#dB').innerHTML=h;if(!dlg.open)dlg.showModal()}
+function openAcc(id){const a=id?acc(id):{id:'',nom:'',statut:'prospect',rep:S.me};const vs=id?visOf(id):[];
+ openDlg(id?a.nom:'Nouveau compte',`<form id="fa"><div class="grid2">
+ <div><label>Nom</label><input name="nom" required value="${esc(a.nom)}"></div>
+ <div><label>Statut</label><select name="statut">${STAT.map(s=>`<option value="${s[0]}"${s[0]===a.statut?' selected':''}>${s[1]}</option>`).join('')}</select></div>
+ <div><label>Contact</label><input name="contact" value="${esc(a.contact)}"></div>
+ <div><label>Commercial</label><select name="rep">${S.reps.map(r=>`<option${r===a.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
+ <div><label>Téléphone</label><input name="tel" type="tel" value="${esc(a.tel)}"></div>
+ <div><label>E-mail</label><input name="email" type="email" value="${esc(a.email)}"></div>
+ <div><label>Adresse</label><input name="adresse" value="${esc(a.adresse)}"></div>
+ <div><label>Ville</label><input name="ville" value="${esc(a.ville)}"></div></div>
+ <label>Notes</label><textarea name="notes">${esc(a.notes)}</textarea>
+ ${a.siren?`<p class="muted">SIRET ${esc(a.siret||a.siren)} · NAF ${esc(a.naf)} ${esc(NAFL[a.naf]||'')} · ${esc(EFF[a.effectif]||'')}</p>`:''}
+ <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${id?`<button type="button" class="btn" id="aVis">+ Visite</button><a class="btn" href="${gm(a)}" target="_blank" rel="noopener">Itinéraire</a>${a.tel?`<a class="btn" href="tel:${esc(a.tel)}">Appeler ${esc(a.tel)}</a>`:''}<button type="button" class="btn d" id="aDel">Supprimer</button>`:''}</div></form>
+ ${id?`<h3 style="margin-top:20px">Historique</h3><ul class="tl">${vs.map(v=>`<li><div class="d">${esc(fd(v.date))}<small>${esc(v.type)}</small></div><div>${esc(v.cr)||'<span class="muted">Sans compte-rendu</span>'}<div class="muted">${esc(v.rep)}${v.next?' · Suite : '+esc(v.next)+(v.nextDate?' le '+esc(fd(v.nextDate)):''):''}</div></div></li>`).join('')||'<li><span class="muted">Aucune visite</span></li>'}</ul>`:''}`);
+ $('#fa').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));if(id)Object.assign(a,f);else S.accounts.push(Object.assign({id:uid(),created:today()},f));save();dlg.close();toast('Compte enregistré');render()};
+ if(id){$('#aVis').onclick=()=>openVis(null,id);$('#aDel').onclick=e=>{if(e.target.dataset.ok){S.accounts=S.accounts.filter(x=>x.id!==id);S.visits=S.visits.filter(v=>v.accountId!==id);save();dlg.close();render()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer la suppression'}}}}
+$('#newAcc').onclick=()=>openAcc(null);
+
+/* ---------- visites ---------- */
+function openVis(vid,accId){const v=vid?S.visits.find(x=>x.id===vid):{date:today(),type:'Visite',rep:S.me,accountId:accId||''};
+ if(!S.accounts.length)return toast("Ajoutez d'abord un compte");
+ openDlg(vid?'Modifier la visite':'Saisir une visite',`<form id="fv">
+ <label>Compte</label><select name="accountId" required>${S.accounts.slice().sort((a,b)=>a.nom.localeCompare(b.nom)).map(a=>`<option value="${a.id}"${a.id===v.accountId?' selected':''}>${esc(a.nom)} — ${esc(a.ville)}</option>`).join('')}</select>
+ <div class="grid2"><div><label>Date</label><input type="date" name="date" value="${esc(v.date)}" required></div><div><label>Type</label><select name="type">${TYPES.map(t=>`<option${t===v.type?' selected':''}>${t}</option>`).join('')}</select></div>
+ <div><label>Commercial</label><select name="rep">${S.reps.map(r=>`<option${r===v.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div><div><label>Nouveau statut du compte</label><select name="st"><option value="">Inchangé</option>${STAT.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div></div>
+ <label>Compte-rendu</label><textarea name="cr" placeholder="Interlocuteur, besoins, produits présentés, volumes, concurrents…">${esc(v.cr)}</textarea>
+ <div class="grid2"><div><label>Prochaine action</label><input name="next" value="${esc(v.next)}" placeholder="Relancer, envoyer devis…"></div><div><label>Pour le</label><input type="date" name="nextDate" value="${esc(v.nextDate)}"></div></div>
+ <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${vid?'<button type="button" class="btn d" id="vDel">Supprimer</button>':''}</div></form>`);
+ $('#fv').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const st=f.st;delete f.st;
+  if(vid)Object.assign(v,f);else{S.visits.filter(x=>x.accountId===f.accountId&&x.nextDate&&!x.done).forEach(x=>x.done=true);S.visits.push(Object.assign({id:uid(),created:today()},f))}
+  if(st){const a=acc(f.accountId);if(a){if(st==='client'&&a.statut!=='client')a.wonDate=f.date;a.statut=st}}save();dlg.close();toast('Visite enregistrée');render()};
+ if(vid)$('#vDel').onclick=e=>{if(e.target.dataset.ok){S.visits=S.visits.filter(x=>x.id!==vid);save();dlg.close();render()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer'}}}
+$('#newVis').onclick=()=>openVis();
+['#vRep','#vType'].forEach(s=>$(s).oninput=renderVisits);
+function renderVisits(){const rp=$('#vRep').value,ty=$('#vType').value,t=today();
+ const todo=S.visits.filter(v=>v.nextDate&&!v.done&&(!rp||v.rep===rp)).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+ $('#todo').innerHTML=todo.length?todo.map(v=>{const a=acc(v.accountId);return `<div class="card todo${v.nextDate<t?' late':''}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(v.next||'Relance')}</b> — ${esc(a?a.nom:'?')}<div class="muted">${v.nextDate<t?'En retard · ':''}${esc(fd(v.nextDate))} · ${esc(v.rep)}</div></div><div class="acts"><button class="btn s p" data-nv="${v.accountId}">Saisir la suite</button><button class="btn s" data-done="${v.id}">Fait</button></div></div></div>`}).join(''):'<div class="empty">Aucune relance prévue.</div>';
+ const list=S.visits.filter(v=>(!rp||v.rep===rp)&&(!ty||v.type===ty)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,200);
+ $('#vList').innerHTML=list.length?list.map(v=>{const a=acc(v.accountId);return `<li data-v="${v.id}" style="cursor:pointer"><div class="d">${esc(fd(v.date))}<small>${esc(v.type)}</small></div><div><b>${esc(a?a.nom:'?')}</b> ${a?tag(a.statut):''}<div>${esc(v.cr)}</div><div class="muted">${esc(v.rep)}${v.next?' · Suite : '+esc(v.next):''}</div></div></li>`}).join(''):'<li><span class="muted">Aucune visite saisie.</span></li>';
+ $$('[data-nv]').forEach(b=>b.onclick=()=>openVis(null,b.dataset.nv));$$('[data-done]').forEach(b=>b.onclick=()=>{const v=S.visits.find(x=>x.id===b.dataset.done);v.done=true;save();render()});
+ $$('#vList li[data-v]').forEach(l=>l.onclick=()=>openVis(l.dataset.v))}
+
+/* ---------- tableau de bord ---------- */
+$('#bPer').oninput=renderBoard;
+function renderBoard(){const n=new Date(),p=$('#bPer').value;const from=p==='m'?new Date(n.getFullYear(),n.getMonth(),1):p==='t'?new Date(n.getFullYear(),Math.floor(n.getMonth()/3)*3,1):new Date(n.getFullYear(),0,1);const F=ymd(from),t=today();
+ const vs=S.visits.filter(v=>v.date>=F),nw=S.accounts.filter(a=>(a.created||'')>=F),won=S.accounts.filter(a=>(a.wonDate||'')>=F),late=S.visits.filter(v=>v.nextDate&&!v.done&&v.nextDate<t);
+ $('#kpis').innerHTML=[[vs.length,'Visites et contacts'],[nw.length,'Nouveaux comptes'],[won.length,'Prospects devenus clients'],[late.length,'Relances en retard','w']].map(k=>`<div class="kpi ${k[2]||''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+ $('#bRep').innerHTML=S.reps.map(r=>`<tr><td><b>${esc(r)}</b></td><td class="n">${vs.filter(v=>v.rep===r).length}</td><td class="n">${nw.filter(a=>a.rep===r).length}</td><td class="n">${won.filter(a=>a.rep===r).length}</td><td class="n">${late.filter(v=>v.rep===r).length}</td></tr>`).join('');
+ const wk=[];const mon=new Date(n);mon.setDate(n.getDate()-((n.getDay()+6)%7));for(let i=7;i>=0;i--){const a=new Date(mon);a.setDate(mon.getDate()-7*i);const b=new Date(a);b.setDate(a.getDate()+7);wk.push([a,S.visits.filter(v=>v.date>=ymd(a)&&v.date<ymd(b)).length])}
+ const mx=Math.max(1,...wk.map(w=>w[1]));$('#bWeeks').innerHTML=wk.map(([d,c])=>`<div class="bar"><span>${d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><i style="width:${c/mx*100}%"></i><span>${c}</span></div>`).join('')}
+
+/* ---------- réglages ---------- */
+function renderSettings(){$('#repList').innerHTML=S.reps.map((r,i)=>`<li style="margin:6px 0">${esc(r)} <button class="btn s d" data-rr="${i}">Retirer</button></li>`).join('');
+ $$('[data-rr]').forEach(b=>b.onclick=()=>{if(S.reps.length<2)return toast('Gardez au moins un commercial');S.reps.splice(+b.dataset.rr,1);if(!S.reps.includes(S.me))S.me=S.reps[0];save();fillMe();renderSettings()})}
+$('#repAdd').onclick=()=>{const v=$('#repNew').value.trim();if(!v||S.reps.includes(v))return;S.reps.push(v);$('#repNew').value='';save();fillMe();renderSettings()};
+$('#expJ').onclick=()=>dl('crm-sauvegarde-'+today()+'.json',JSON.stringify(S,null,1),'application/json');
+$('#expC').onclick=()=>dl('portefeuille-'+today()+'.csv',csv([['Nom','Raison sociale','SIRET','NAF','Adresse','CP','Ville','Statut','Commercial','Contact','Téléphone','E-mail','Notes']].concat(S.accounts.map(a=>[a.nom,a.raison,a.siret,a.naf,a.adresse,a.cp,a.ville,(STL[a.statut]||[])[1],a.rep,a.contact,a.tel,a.email,a.notes]))),'text/csv');
+$('#impJ').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.accounts))throw 0;S=Object.assign({reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[]},j);save();fillMe();render();$('#setMsg').textContent='Sauvegarde restaurée.'}catch(x){$('#setMsg').textContent='Fichier non reconnu.'}};
+$('#wipe').onclick=e=>{if(e.target.dataset.ok){S={reps:S.reps,me:S.me,accounts:[],visits:[]};save();render();e.target.textContent='Tout effacer';delete e.target.dataset.ok;$('#setMsg').textContent='Données effacées.'}else{e.target.dataset.ok=1;e.target.textContent='Confirmer : tout effacer'}};
+$('#demo').onclick=()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return ymd(x)};
+ if(S.reps.length<3)S.reps=['Julien Martin','Sophie Bernard','Karim Haddad'];S.me=S.reps[0];
+ const A=[['Peintures Comtoises','Dole','39100','client',0],['Déco Jura Habitat','Lons-le-Saunier','39000','contact',1],['Carrosserie du Revermont','Lons-le-Saunier','39000','prospect',2],['Métallerie Bisontine','Besançon','25000','client',1],['Bois & Menuiseries du Doubs','Pontarlier','25300','prospect',0],['Façades Franc-Comtoises','Vesoul','70000','perdu',2]];
+ A.forEach(([nom,ville,cp,statut,r],i)=>{const id=uid();S.accounts.push({id,nom,ville,cp,adresse:cp+' '+ville.toUpperCase(),statut,rep:S.reps[r],contact:'',tel:'',email:'',notes:'Exemple',created:d(-40+i*6),wonDate:statut==='client'?d(-10-i):''});
+  S.visits.push({id:uid(),accountId:id,date:d(-20+i*3),type:i%2?'Appel':'Visite',rep:S.reps[r],cr:'Exemple de compte-rendu : présentation de la gamme, besoins identifiés.',next:i%3?'Envoyer un devis':'Relancer',nextDate:d(-3+i*3)})});
+ save();fillMe();render();$('#setMsg').textContent='Exemples chargés (fictifs).'};
+
+function render(){fillMe();renderAccounts();renderVisits();renderBoard();renderSettings()}
+presets();fillMe();drawMap([]);show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
