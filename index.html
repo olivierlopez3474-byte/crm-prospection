@@ -88,7 +88,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.3</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.4</div></div></div>
   <div class="sbox">
     <div class="seg" role="group" aria-label="Zone de recherche">
       <button data-z="dep" aria-pressed="true">Départements</button>
@@ -272,7 +272,10 @@ async function search(reset){if(reset){page=1;results=[]}
   last=await r.json();results=results.concat((last.results||[]).flatMap(flatten));renderResults()}
  catch(e){$('#rCount').textContent='';if(reset)$('#rList').innerHTML=`<div class="empty">${esc(e.message)}</div>`;else toast(e.message)}
  btn.disabled=false;btn.textContent='Rechercher'}
-$('#go').onclick=()=>search(true);$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;
+const PK='crmp_search';
+try{const s=JSON.parse(localStorage.getItem(PK)||'null');if(s){$('#fDep').value=s.dep||'';$('#fCp').value=s.cp||'';$('#fEff').value=s.eff||'';$('#fRad').value=s.rad||20;$('#radV').textContent=$('#fRad').value;if(s.naf&&s.naf.length)sel=new Set(s.naf);presets()}}catch(e){}
+const keepSearch=()=>{try{localStorage.setItem(PK,JSON.stringify({dep:$('#fDep').value,cp:$('#fCp').value,eff:$('#fEff').value,rad:$('#fRad').value,naf:[...sel]}))}catch(e){}};
+$('#go').onclick=()=>{keepSearch();search(true)};$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;
 
 const pj=p=>`https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${encodeURIComponent(p.enseigne||p.nom)}&ou=${encodeURIComponent(p.ville)}`;
 const gm=p=>p.lat?`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.nom+' '+p.adresse)}`;
