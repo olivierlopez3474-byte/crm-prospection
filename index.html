@@ -228,7 +228,7 @@ function fillMe(){repOpts($('#meSel'));$('#meSel').value=S.me;[$('#cRep'),$('#vR
 $('#meSel').onchange=e=>{S.me=e.target.value;save();render()};
 
 /* ---------- recherche prospects ---------- */
-let zone='dep',sel=new Set(['43.34Z','47.52A']),page=1,last=null,results=[],map=null,layer=null,myPos=null;
+let lastCps=[],zone='dep',sel=new Set(['43.34Z','47.52A']),page=1,last=null,results=[],map=null,layer=null,myPos=null;
 function presets(){const extra=[...sel].filter(c=>!NAFL[c]);
  $('#nafPresets').innerHTML=NAF.map(([g,l])=>`<div class="grp">${esc(g)}</div><div class="chips">${l.map(([c,t])=>`<button class="chip" data-c="${c}" aria-pressed="${sel.has(c)}"><b>${c}</b>${esc(t)}</button>`).join('')}</div>`).join('')+
  (extra.length?`<div class="grp">Codes ajoutés</div><div class="chips">${extra.map(c=>`<button class="chip" data-c="${esc(c)}" aria-pressed="true"><b>${esc(c)}</b>retirer ×</button>`).join('')}</div>`:'');
@@ -252,14 +252,18 @@ async function buildQuery(){const p=new URLSearchParams({per_page:25,page,etat_a
  if(zone==='geo'){if(!myPos||page===1){$('#geoInfo').textContent='Localisation en cours…';myPos=await getPos();$('#geoInfo').textContent=`Position : ${myPos.latitude.toFixed(4)}, ${myPos.longitude.toFixed(4)}`}
   p.set('lat',myPos.latitude);p.set('long',myPos.longitude);p.set('radius',$('#fRad').value);p.delete('q');p.delete('etat_administratif');return API+'/near_point?'+p}
  if(zone==='dep'){const d=$('#fDep').value.split(/[,\s;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);if(!d.length)throw new Error('Indiquez au moins un département');p.set('departement',d.join(','))}
- if(zone==='cp'){const c=await cpList($('#fCp').value);if(!c.length)throw new Error('Aucun code postal reconnu');p.set('code_postal',c.join(','))}
+ if(zone==='cp'){const c=await cpList($('#fCp').value);lastCps=c;if(!c.length)throw new Error('Aucun code postal reconnu');p.set('code_postal',c.join(','))}
  return API+'/search?'+p}
 
-function flatten(r){const zoneOk=e=>{if(zone==='dep'){const d=$('#fDep').value.split(/[,\s;]+/).map(x=>x.trim().toUpperCase());return d.some(x=>(e.code_postal||'').startsWith(x)||e.departement===x)}return true};
- let ets=(r.matching_etablissements||[]).filter(e=>e.etat_administratif!=='F'&&zoneOk(e));
- if(!ets.length)ets=[Object.assign({est_siege:true},r.siege||{})];
+const cpOf=e=>e.code_postal||((String(e.adresse||'').match(/\b(\d{5})\b/)||[])[1])||'';
+function flatten(r){const deps=$('#fDep').value.split(/[,\s;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+ const zoneOk=e=>{const cp=cpOf(e),com=String(e.commune||'');
+  if(zone==='dep')return deps.some(x=>cp.startsWith(x)||com.startsWith(x)||e.departement===x);
+  if(zone==='cp')return lastCps.includes(cp);return true};
+ const cand=(r.matching_etablissements||[]).concat(r.siege?[Object.assign({est_siege:true},r.siege)]:[]);
+ const seen=new Set();let ets=cand.filter(e=>e.etat_administratif!=='F'&&zoneOk(e)&&!seen.has(e.siret)&&seen.add(e.siret));
  const dir=(r.dirigeants||[]).find(d=>d.type_dirigeant==='personne physique'||d.nom);
- return ets.slice(0,5).map(e=>({siren:r.siren,siret:e.siret,nom:r.nom_complet||r.nom_raison_sociale,enseigne:(e.liste_enseignes||[])[0]||'',naf:e.activite_principale||r.activite_principale,adresse:e.adresse||'',cp:e.code_postal||'',ville:e.libelle_commune||'',lat:+e.latitude||null,lng:+e.longitude||null,effectif:r.tranche_effectif_salarie,creation:r.date_creation,siege:!!e.est_siege,
+ return ets.slice(0,5).map(e=>({siren:r.siren,siret:e.siret,nom:r.nom_complet||r.nom_raison_sociale,enseigne:(e.liste_enseignes||[])[0]||'',naf:e.activite_principale||r.activite_principale,adresse:e.adresse||'',cp:cpOf(e),ville:e.libelle_commune||'',lat:+e.latitude||null,lng:+e.longitude||null,effectif:r.tranche_effectif_salarie,creation:r.date_creation,siege:!!e.est_siege,
   dirigeant:dir?(dir.prenoms?dir.prenoms.split(' ')[0]+' ':'')+(dir.nom||dir.denomination||'')+(dir.qualite?' ('+dir.qualite+')':''):''}))}
 
 async function search(reset){if(reset){page=1;results=[]}
