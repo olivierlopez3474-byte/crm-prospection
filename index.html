@@ -86,9 +86,10 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .count{font-weight:800;font-size:15px;margin:0 0 10px}
 .empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
 .note{font-size:13px;color:var(--mute);margin-top:8px}
+.pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.5</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.6</div></div></div>
   <div class="sbox">
     <div class="seg" role="group" aria-label="Zone de recherche">
       <button data-z="dep" aria-pressed="true">Départements</button>
@@ -280,12 +281,13 @@ $('#go').onclick=()=>{keepSearch();search(true)};$('#more').onclick=()=>{page++;
 const pj=p=>`https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${encodeURIComponent(p.enseigne||p.nom)}&ou=${encodeURIComponent(p.ville)}`;
 const web=p=>`https://duckduckgo.com/?q=${encodeURIComponent('!ducky '+(p.enseigne||p.nom)+' '+(p.ville||''))}`;
 const siteUrl=s=>{s=String(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;return /^https:\/\/[^\s]+$/i.test(s)?s:''};
+const goo=p=>`https://www.google.com/search?q=${encodeURIComponent((p.enseigne||p.nom)+' '+(p.ville||''))}`;
 const gm=p=>p.lat?`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.nom+' '+p.adresse)}`;
 function renderResults(){const k=known();let list=results;if($('#fNew').checked)list=list.filter(p=>!k.has(p.siret)&&!k.has(p.siren));
  $('#rCount').textContent=last?`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés`:'';
  $('#rList').innerHTML=list.length?list.map((p,i)=>{const own=k.has(p.siret)||k.has(p.siren);return `<div class="card"><h4>${esc(p.enseigne||p.nom)}</h4>
   ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)}<br><span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${own?' · <span class="tag c">En portefeuille</span>':''}</div>
-  <div class="acts">${own?'':`<button class="btn s p" data-add="${results.indexOf(p)}">+ Ajouter</button>`}<a class="btn s" href="${web(p)}" target="_blank" rel="noopener">Site web</a><a class="btn s" href="${gm(p)}" target="_blank" rel="noopener">Itinéraire</a><a class="btn s" href="${pj(p)}" target="_blank" rel="noopener">Téléphone (Pages Jaunes)</a><a class="btn s" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${esc(p.siren)}" target="_blank" rel="noopener">Fiche</a></div></div>`}).join(''):'<div class="empty">Aucun résultat pour ces critères.</div>';
+  <div class="acts">${own?'':`<button class="btn s p" data-add="${results.indexOf(p)}">+ Ajouter</button>`}<a class="btn s" href="${goo(p)}" target="_blank" rel="noopener">Google</a><a class="btn s" href="${web(p)}" target="_blank" rel="noopener">Site web</a><a class="btn s" href="${gm(p)}" target="_blank" rel="noopener">Itinéraire</a><a class="btn s" href="${pj(p)}" target="_blank" rel="noopener">Téléphone (Pages Jaunes)</a><a class="btn s" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${esc(p.siren)}" target="_blank" rel="noopener">Fiche</a></div></div>`}).join(''):'<div class="empty">Aucun résultat pour ces critères.</div>';
  $$('[data-add]').forEach(b=>b.onclick=()=>{addFromResult(results[+b.dataset.add]);renderResults()});
  $('#more').hidden=!last||last.page>=last.total_pages;$('#csvR').hidden=!results.length;drawMap(list)}
 function addFromResult(p){S.accounts.push({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,contact:p.dirigeant,tel:'',email:'',statut:'prospect',rep:S.me,notes:'',created:today()});save();toast('Ajouté au portefeuille de '+S.me)}
@@ -293,7 +295,11 @@ function addFromResult(p){S.accounts.push({id:uid(),siren:p.siren,siret:p.siret,
 function drawMap(list){if(!window.L)return;if(!map){map=L.map('map').setView([46.8,2.4],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map)}
  if(layer)layer.remove();layer=L.layerGroup().addTo(map);const k=known(),pts=[];
  list.filter(p=>p.lat).forEach(p=>{const own=k.has(p.siret)||k.has(p.siren);const m=L.circleMarker([p.lat,p.lng],{radius:8,color:'#fff',weight:2,fillColor:own?'#1e8a4c':'#d98a1c',fillOpacity:1}).addTo(layer);
-  const d=document.createElement('div');const b=document.createElement('b');b.textContent=p.enseigne||p.nom;d.append(b,document.createElement('br'),p.adresse);m.bindPopup(d);pts.push([p.lat,p.lng])});
+  const d=document.createElement('div');d.className='pop';const b=document.createElement('b');b.textContent=p.enseigne||p.nom;const ad=document.createElement('div');ad.textContent=p.adresse;
+  const row=document.createElement('div');row.className='acts';const lk=(t,u)=>{const a=document.createElement('a');a.className='btn s';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;row.append(a)};
+  lk('Google',goo(p));lk('Site web',web(p));lk('Itinéraire',gm(p));lk('Téléphone',pj(p));
+  if(!own){const bt=document.createElement('button');bt.className='btn s p';bt.textContent='+ Ajouter';bt.onclick=()=>{addFromResult(p);renderResults()};row.prepend(bt)}
+  d.append(b,ad,row);m.bindPopup(d,{maxWidth:280});pts.push([p.lat,p.lng])});
  if(zone==='geo'&&myPos){L.circleMarker([myPos.latitude,myPos.longitude],{radius:9,color:'#fff',weight:3,fillColor:'#0b5d63',fillOpacity:1}).addTo(layer).bindPopup('Vous êtes ici');pts.push([myPos.latitude,myPos.longitude])}
  if(pts.length)map.fitBounds(pts,{padding:[30,30],maxZoom:13})}
 
@@ -328,7 +334,7 @@ function openAcc(id){const a=id?acc(id):{id:'',nom:'',statut:'prospect',rep:S.me
  <div><label>Ville</label><input name="ville" value="${esc(a.ville)}"></div></div>
  <label>Notes</label><textarea name="notes">${esc(a.notes)}</textarea>
  ${a.siren?`<p class="muted">SIRET ${esc(a.siret||a.siren)} · NAF ${esc(a.naf)} ${esc(NAFL[a.naf]||'')} · ${esc(EFF[a.effectif]||'')}</p>`:''}
- <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${id?`<button type="button" class="btn" id="aVis">+ Visite</button>${siteUrl(a.site)?`<a class="btn" href="${esc(siteUrl(a.site))}" target="_blank" rel="noopener">Ouvrir le site</a>`:`<a class="btn" href="${web(a)}" target="_blank" rel="noopener">Chercher le site</a>`}<a class="btn" href="${gm(a)}" target="_blank" rel="noopener">Itinéraire</a>${a.tel?`<a class="btn" href="tel:${esc(a.tel)}">Appeler ${esc(a.tel)}</a>`:''}<button type="button" class="btn d" id="aDel">Supprimer</button>`:''}</div></form>
+ <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${id?`<button type="button" class="btn" id="aVis">+ Visite</button>${siteUrl(a.site)?`<a class="btn" href="${esc(siteUrl(a.site))}" target="_blank" rel="noopener">Ouvrir le site</a>`:`<a class="btn" href="${web(a)}" target="_blank" rel="noopener">Chercher le site</a>`}<a class="btn" href="${goo(a)}" target="_blank" rel="noopener">Google</a><a class="btn" href="${gm(a)}" target="_blank" rel="noopener">Itinéraire</a>${a.tel?`<a class="btn" href="tel:${esc(a.tel)}">Appeler ${esc(a.tel)}</a>`:''}<button type="button" class="btn d" id="aDel">Supprimer</button>`:''}</div></form>
  ${id?`<h3 style="margin-top:20px">Historique</h3><ul class="tl">${vs.map(v=>`<li><div class="d">${esc(fd(v.date))}<small>${esc(v.type)}</small></div><div>${esc(v.cr)||'<span class="muted">Sans compte-rendu</span>'}<div class="muted">${esc(v.rep)}${v.next?' · Suite : '+esc(v.next)+(v.nextDate?' le '+esc(fd(v.nextDate)):''):''}</div></div></li>`).join('')||'<li><span class="muted">Aucune visite</span></li>'}</ul>`:''}`);
  $('#fa').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));if(id)Object.assign(a,f);else S.accounts.push(Object.assign({id:uid(),created:today()},f));save();dlg.close();toast('Compte enregistré');render()};
  if(id){$('#aVis').onclick=()=>openVis(null,id);$('#aDel').onclick=e=>{if(e.target.dataset.ok){S.accounts=S.accounts.filter(x=>x.id!==id);S.visits=S.visits.filter(v=>v.accountId!==id);save();dlg.close();render()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer la suppression'}}}}
