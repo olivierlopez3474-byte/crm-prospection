@@ -97,7 +97,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 2.1</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 2.2</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -380,12 +380,13 @@ const gm=p=>p.lat?`https://www.google.com/maps/dir/?api=1&destination=${p.lat},$
 const ACT=[['visite','Visite','Visite'],['appel','Appel','Appel'],['mail','E-mail','E-mail']];
 const todoOf=a=>a.todo||(a.todo={visite:false,appel:false,mail:false,date:''});
 const FUP={visite:'Revisiter',appel:'Rappeler',mail:'Renvoyer un e-mail'};
+const CLOSE={nonint:['Pas intéressé','perdu'],concur:['Déjà chez un concurrent','perdu'],ferme:['Entreprise fermée','inactif'],hors:['Hors cible','inactif']};
 const tDate=(a,k)=>{const t=todoOf(a);return t['d_'+k]||t.date||''};
 const tLab=(a,k)=>todoOf(a)['l_'+k]||(ACT.find(x=>x[0]===k)||[])[1];
 const tMin=a=>ACT.filter(x=>todoOf(a)[x[0]]).map(x=>tDate(a,x[0])).filter(Boolean).sort()[0]||'';
 const todoTxt=a=>{const t=todoOf(a);return ACT.filter(x=>t[x[0]]).map(x=>tLab(a,x[0])).join(' · ')};
 const stars=a=>a&&a.star?`<span class="tag a">★ Potentiel${todoTxt(a)?' · '+esc(todoTxt(a)):''}</span>`:'';
-const stTag=a=>a?(a.statut==='client'?'<span class="tag c">Déjà client</span>':tag(a.statut)):'';
+const stTag=a=>a?(a.statut==='client'?'<span class="tag c">Déjà client</span>':tag(a.statut)+(a.closeReason&&(a.statut==='perdu'||a.statut==='inactif')?' <span class="muted">'+esc(a.closeReason)+'</span>':'')):'';
 let nComp=0;
 function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{if(x.siren)perSiren[x.siren]=(perSiren[x.siren]||0)+1});nComp=0;let nHid=0;let list=results.filter(p=>{if($('#fComp').checked&&isComp(p)){nComp++;return false}if(S.hide.some(x=>x.siret===p.siret)){nHid++;return false}const ty=$('#fType').value;if(ty&&(p.src==='osm'||(ty==='ei')!==!!p.ei))return false;return true});
  if($('#fNew').checked)list=list.filter(p=>!accOf(p,m));
@@ -501,14 +502,18 @@ function openVis(vid,accId,typ){const v=vid?S.visits.find(x=>x.id===vid):{date:t
  <div><label>Commercial</label><select name="rep">${S.reps.map(r=>`<option${r===v.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div><div><label>Nouveau statut du compte</label><select name="st"><option value="">Inchangé</option>${STAT.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div></div>
  <label>Compte-rendu</label><textarea name="cr" placeholder="Interlocuteur, besoins, produits présentés, volumes, concurrents…">${esc(v.cr)}</textarea>
  ${vid?'':`<div class="fup"><label style="margin-top:0">Suite à donner</label><div style="display:flex;flex-wrap:wrap;gap:14px">${ACT.map(([k])=>`<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:400"><input type="checkbox" class="cb" name="f_${k}"${typ&&FUP[k]&&(ACT.find(x=>x[0]===k)[2]===typ)&&false?' checked':''}> ${FUP[k]}</label>`).join('')}</div>
- <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"><input type="date" name="f_date" id="fDate" style="width:auto">${[['+1 sem.',7],['+2 sem.',14],['+1 mois',30],['+3 mois',91]].map(([l,n])=>`<button type="button" class="btn s" data-fd="${n}">${l}</button>`).join('')}</div></div>`}
+ <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"><input type="date" name="f_date" id="fDate" style="width:auto">${[['+1 sem.',7],['+2 sem.',14],['+1 mois',30],['+3 mois',91]].map(([l,n])=>`<button type="button" class="btn s" data-fd="${n}">${l}</button>`).join('')}</div>
+ <label>Ou clore la piste</label><select name="f_close"><option value="">Non, la piste reste ouverte</option>${Object.entries(CLOSE).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join('')}</select>
+ <div class="note">Clore retire toutes les actions prévues. « Entreprise fermée » et « Hors cible » masquent aussi l'adresse dans les recherches.</div></div>`}
  <div class="grid2"><div><label>Autre suite (texte libre)</label><input name="next" value="${esc(v.next)}" placeholder="Envoyer un devis, échantillons…"></div><div><label>Pour le</label><input type="date" name="nextDate" value="${esc(v.nextDate)}"></div></div>
  <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${vid?'<button type="button" class="btn d" id="vDel">Supprimer</button>':''}</div></form>`);
  $('#fv').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const st=f.st;delete f.st;
   if(vid)Object.assign(v,f);else{S.visits.filter(x=>x.accountId===f.accountId&&x.nextDate&&!x.done).forEach(x=>x.done=true);S.visits.push(Object.assign({id:uid(),created:today()},f))}
-  const fu={};ACT.forEach(([k])=>{if(f['f_'+k])fu[k]=1;delete f['f_'+k]});const fdt=f.f_date||'';delete f.f_date;
+  const fu={};ACT.forEach(([k])=>{if(f['f_'+k])fu[k]=1;delete f['f_'+k]});const fdt=f.f_date||'';delete f.f_date;const cl=f.f_close||'';delete f.f_close;
   {const a=acc(f.accountId);const k=(ACT.find(x=>x[2]===f.type)||[])[0];if(a&&k&&!vid){const t=todoOf(a);t[k]=false;delete t['d_'+k];delete t['l_'+k]}
-   if(a&&!vid)Object.keys(fu).forEach(x=>{const t=todoOf(a);t[x]=true;t['l_'+x]=FUP[x];if(fdt)t['d_'+x]=fdt;else delete t['d_'+x];a.star=a.star||a.statut!=='client'});if(a&&st){if(st==='client'&&a.statut!=='client')a.wonDate=f.date;a.statut=st}}save();dlg.close();toast('Enregistré');render()};
+   if(a&&!vid&&cl){const t=todoOf(a);ACT.forEach(([x])=>{t[x]=false;delete t['d_'+x];delete t['l_'+x]});a.star=false;a.statut=CLOSE[cl][1];a.closeReason=CLOSE[cl][0];a.closeDate=f.date;f.cr=(f.cr?f.cr+'\n':'')+'Piste close : '+CLOSE[cl][0];
+    if((cl==='ferme'||cl==='hors')&&a.siret&&!S.hide.some(x=>x.siret===a.siret))S.hide.push({siret:a.siret,nom:a.nom,adr:a.adresse||a.ville||''})}
+   if(a&&!vid&&!cl)Object.keys(fu).forEach(x=>{const t=todoOf(a);t[x]=true;t['l_'+x]=FUP[x];if(fdt)t['d_'+x]=fdt;else delete t['d_'+x];a.star=a.star||a.statut!=='client'});if(a&&st){if(st==='client'&&a.statut!=='client')a.wonDate=f.date;a.statut=st}}save();dlg.close();toast('Enregistré');render()};
  $$('[data-fd]').forEach(b=>b.onclick=()=>{const d=new Date($('#fv [name=date]').value?pd($('#fv [name=date]').value):new Date());d.setDate(d.getDate()+(+b.dataset.fd));$('#fDate').value=ymd(d)});
  if(vid)$('#vDel').onclick=e=>{if(e.target.dataset.ok){S.visits=S.visits.filter(x=>x.id!==vid);save();dlg.close();render()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer'}}}
 $('#newVis').onclick=()=>openVis();
