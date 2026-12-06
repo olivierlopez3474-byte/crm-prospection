@@ -94,13 +94,13 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.0</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.1</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
       <button data-m="wide" aria-pressed="false">Élargie : tous les vendeurs de peinture</button>
     </div>
-    <p class="note" id="wideInfo" hidden>La recherche élargie combine : vos codes cochés + les codes voisins (bricolage, droguerie, négoce, commerce non spécialisé…), une recherche par mots-clés (peinture, droguerie, couleurs, décoration) dans la base officielle, et les commerces recensés sur OpenStreetMap (magasins de peinture, bricolage, quincailleries, négoces, artisans peintres), souvent avec téléphone et site. Compter 10 à 30 secondes.</p>
+    <p class="note" id="wideInfo" hidden>La recherche élargie combine : vos codes cochés + les codes voisins (quincaillerie, revêtements, négoce de matériaux et de produits chimiques), une recherche par mots-clés (peinture, droguerie, couleurs, décoration) dans la base officielle, et les commerces recensés sur OpenStreetMap (magasins de peinture, bricolage, quincailleries, négoces, artisans peintres), souvent avec téléphone et site. Compter 10 à 30 secondes.</p>
     <div class="seg" role="group" aria-label="Zone de recherche">
       <button data-z="dep" aria-pressed="true">Départements</button>
       <button data-z="cp" aria-pressed="false">Codes postaux / communes</button>
@@ -206,7 +206,7 @@ const NAF=[
  ['Bâtiment & finition',[['43.34Z','Travaux de peinture et vitrerie'],['43.31Z','Plâtrerie'],['43.39Z','Autres travaux de finition'],['43.32A','Menuiserie bois et PVC'],['43.91B','Couverture'],['41.20A','Construction de maisons']]],
  ['Distribution',[['47.52A','Quincaillerie, peintures (< 400 m²)'],['47.52B','Quincaillerie, peintures (≥ 400 m²)'],['47.53Z','Tapis, papiers peints, revêtements'],['46.73A','Gros : bois et matériaux'],['46.73B','Gros : sanitaires et décoration'],['46.75Z','Gros : produits chimiques']]],
  ['Industrie',[['25.61Z','Traitement et revêtement des métaux'],['25.11Z','Structures métalliques'],['25.62B','Mécanique industrielle'],['16.23Z','Charpentes et menuiseries'],['31.09B','Fabrication de meubles'],['28.30Z','Machines agricoles']]],
- ['Autres vendeurs possibles',[['46.74A','Gros : quincaillerie'],['46.69B','Gros : fournitures industrielles'],['46.90Z','Gros non spécialisé'],['47.59B','Détail : équipement du foyer'],['47.19B','Grands magasins non alimentaires'],['47.78C','Autres commerces spécialisés']]],
+ ['Autres vendeurs possibles (codes larges, beaucoup de hors-sujet)',[['46.74A','Gros : quincaillerie'],['46.69B','Gros : fournitures industrielles'],['46.90Z','Gros non spécialisé'],['47.59B','Détail : équipement du foyer'],['47.19B','Grands magasins non alimentaires'],['47.78C','Commerces spécialisés divers']]],
  ['Auto & transport',[['45.20A','Réparation véhicules légers'],['45.20B','Réparation autres véhicules'],['29.20Z','Carrosseries et remorques'],['33.15Z','Réparation navale']]]];
 const NAFL={};NAF.forEach(g=>g[1].forEach(([c,l])=>NAFL[c]=l));
 const EFF={NN:'Non renseigné','00':'0 salarié','01':'1-2','02':'3-5','03':'6-9','11':'10-19','12':'20-49','21':'50-99','22':'100-199','31':'200-249','32':'250-499','41':'500-999','42':'1000-1999','51':'2000+','52':'5000+','53':'10000+'};
@@ -307,7 +307,7 @@ const keepSearch=()=>{try{localStorage.setItem(PK,JSON.stringify({dep:$('#fDep')
 $('#go').onclick=()=>{keepSearch();mode==='wide'?searchWide():search(true)};
 let mode='naf';
 $$('#modeSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('#modeSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#wideInfo').hidden=mode!=='wide';$('#go').textContent=mode==='wide'?'Recherche élargie':'Rechercher'});
-const WIDE_NAF=['47.52A','47.52B','47.53Z','46.73A','46.73B','46.74A','46.75Z','46.69B','46.90Z','47.59B','47.19B','47.78C','43.34Z','45.20A'];
+const WIDE_NAF=['47.52A','47.52B','47.53Z','46.73A','46.73B','46.74A','46.75Z','43.34Z'];
 const WIDE_KW=['peinture','droguerie','couleurs','decoration','revetements'];
 const OSMK={paint:'Magasin de peinture',doityourself:'Bricolage',hardware:'Quincaillerie',trade:'Négoce matériaux',interior_decoration:'Décoration',painter:'Artisan peintre'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
