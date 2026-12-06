@@ -60,7 +60,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
   <div class="me">Commercial connecté<select id="meSel" aria-label="Commercial connecté"></select></div>
   <div class="swatch"><i style="background:#0b5d63"></i><i style="background:#d98a1c"></i><i style="background:#c0392b"></i><i style="background:#e8e1d3"></i><i style="background:#2b3a55"></i></div>
 </nav>
-<main>
+<main><div id="storeWarn" hidden style="background:#f6d6d2;color:#8a2318;padding:12px 14px;border-radius:12px;margin-bottom:14px;font-weight:600">⚠ Ce navigateur n'enregistre pas les données (navigation privée ou aperçu intégré à une autre application). Ouvrez le lien directement dans Safari, en navigation normale.</div>
 
 <style>
 .sbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}#v-reglages .sbox{margin-bottom:16px}
@@ -97,7 +97,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 2.3</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 2.4</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -197,7 +197,7 @@ td.n{text-align:right;white-space:nowrap}
     <div class="sbox"><h3>Concurrents exclus</h3><p class="muted">Un mot par ligne, comparé au nom, à la raison sociale et aux enseignes (majuscules et accents ignorés).</p><textarea id="exclTxt" placeholder="Seigneurie&#10;Tollens"></textarea><button class="btn" id="exclSave" style="margin-top:8px">Enregistrer la liste</button><div id="exclSir"></div></div>
     <div class="sbox"><h3>Données</h3><p class="muted">Prototype : les données sont enregistrées dans ce navigateur, sur cet appareil. La version équipe les partagera entre tous les commerciaux.</p>
       <div class="acts"><button class="btn" id="expJ">Sauvegarde (JSON)</button><button class="btn" id="expC">Portefeuille (CSV)</button><label class="btn" style="margin:0;color:inherit">Restaurer<input type="file" id="impJ" accept=".json" hidden></label><button class="btn" id="demo">Charger des exemples</button><button class="btn d" id="wipe">Tout effacer</button></div>
-      <p class="note" id="setMsg"></p></div>
+      <p class="note" id="setMsg"></p><p class="note" id="storeInfo"></p></div>
   </div>
 </section>
 </main>
@@ -248,7 +248,9 @@ if(!S.sect||typeof S.sect!=='object')S.sect={};if(!Array.isArray(S.hide))S.hide=
 if(!Array.isArray(S.brands))S.brands=['Tollens','Zolpan','Seigneurie','Guittet','Sikkens','Ripolin','Dulux Valentine','Julien','V33','Unikalo','Théolaur','Onip','Chromologie','Tikkurila','Levis','Cromology','PPG','Allios','Comus','Mauler','Point P','Gedimat','Bigmat','Weldom','Mr Bricolage','Bricomarché','Brico Cash','Leroy Merlin','Castorama','Brico Dépôt','Tout Faire','Gamm Vert','Würth','Berner','Standox','Spies Hecker','Glasurit','R-M','Cromax','Axalta'];
 S.accounts.forEach(a=>{if(!a.todo){a.todo={visite:a.star&&(a.approche==='visite'||a.approche==='both'),appel:false,mail:a.star&&(a.approche==='mail'||a.approche==='both'),date:''}}});
 if(!Array.isArray(S.excl))S.excl=['Seigneurie','Chromologie'];if(!S.mig1){if(!S.excl.some(w=>String(w).toLowerCase().includes('chromologie')))S.excl.push('Chromologie');S.mig1=1}if(!Array.isArray(S.exclSiren))S.exclSiren=[];
-const save=()=>{try{localStorage.setItem('crmp_v1',JSON.stringify(S))}catch(e){toast('Enregistrement impossible sur cet appareil')}};
+let storeOk=true;
+const save=()=>{try{localStorage.setItem('crmp_v1',JSON.stringify(S));storeOk=localStorage.getItem('crmp_v1')!==null}catch(e){storeOk=false}if(!storeOk){const b=document.getElementById('storeWarn');if(b)b.hidden=false;toast('⚠ Enregistrement impossible sur cet appareil')}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const acc=id=>S.accounts.find(a=>a.id===id);
 const visOf=id=>S.visits.filter(v=>v.accountId===id).sort((a,b)=>b.date.localeCompare(a.date));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -558,7 +560,7 @@ function renderProfiles(){$('#profList').innerHTML=S.profiles.map((x,i)=>`<div c
  $$('[data-pf]').forEach(x=>x.onchange=()=>{S.profiles[+x.dataset.i][x.dataset.pf]=x.value.trim();save();fillProf();toast('Profil enregistré')});
  $$('[data-pdup]').forEach(b=>b.onclick=()=>{const c=JSON.parse(JSON.stringify(S.profiles[+b.dataset.pdup]));c.id=uid();c.name+=' (copie)';S.profiles.push(c);save();renderProfiles();fillProf()});
  $$('[data-pdel]').forEach(b=>b.onclick=()=>{if(S.profiles.length<2)return toast('Gardez au moins un profil');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer';return}S.profiles.splice(+b.dataset.pdel,1);if(!S.profiles.some(x=>x.id===S.prof))S.prof=S.profiles[0].id;save();renderProfiles();fillProf()})}
-function renderSettings(){renderProfiles();$('#brTxt').value=(S.brands||[]).join('\n');$('#brandList').innerHTML=(S.brands||[]).map(b=>`<option value="${esc(b)}">`).join('');$('#exclTxt').value=(S.excl||[]).join('\n');const hs=S.hide||[];const xs=S.exclSiren||[];$('#exclSir').innerHTML=(hs.length?'<p class="muted" style="margin-top:12px">Adresses masquées :</p><ul style="padding-left:18px">'+hs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} — ${esc(x.adr)} <button class="btn s" data-hr="${i}">Réafficher</button></li>`).join('')+'</ul>':'')+(xs.length?'<p class="muted" style="margin-top:12px">Entreprises exclues une par une :</p><ul style="padding-left:18px">'+xs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} <button class="btn s" data-xr="${i}">Réintégrer</button></li>`).join('')+'</ul>':'');
+function renderSettings(){renderProfiles();let sz=0;try{sz=(localStorage.getItem('crmp_v1')||'').length}catch(e){}$('#storeInfo').textContent=storeOk&&sz?`Enregistré sur cet appareil : ${S.accounts.length} comptes, ${S.visits.length} visites, ${(S.excl||[]).length+(S.exclSiren||[]).length} exclusions, ${(S.hide||[]).length} adresses masquées (${Math.round(sz/1024)} Ko).`:'⚠ Rien n’est enregistré sur cet appareil.';$('#brTxt').value=(S.brands||[]).join('\n');$('#brandList').innerHTML=(S.brands||[]).map(b=>`<option value="${esc(b)}">`).join('');$('#exclTxt').value=(S.excl||[]).join('\n');const hs=S.hide||[];const xs=S.exclSiren||[];$('#exclSir').innerHTML=(hs.length?'<p class="muted" style="margin-top:12px">Adresses masquées :</p><ul style="padding-left:18px">'+hs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} — ${esc(x.adr)} <button class="btn s" data-hr="${i}">Réafficher</button></li>`).join('')+'</ul>':'')+(xs.length?'<p class="muted" style="margin-top:12px">Entreprises exclues une par une :</p><ul style="padding-left:18px">'+xs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} <button class="btn s" data-xr="${i}">Réintégrer</button></li>`).join('')+'</ul>':'');
  $$('[data-hr]').forEach(b=>b.onclick=()=>{S.hide.splice(+b.dataset.hr,1);save();renderSettings();renderResults()});
  $$('[data-xr]').forEach(b=>b.onclick=()=>{S.exclSiren.splice(+b.dataset.xr,1);save();renderSettings();renderResults()});$('#repList').innerHTML=S.reps.map((r,i)=>{const s=sec(r);return `<div class="rep"><b>${esc(r)}</b>
   <div><label>Départements</label><input data-sf="dep" data-r="${i}" value="${esc(s.dep)}" placeholder="39, 25"></div>
