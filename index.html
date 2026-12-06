@@ -63,7 +63,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 <main>
 
 <style>
-.sbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.sbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}#v-reglages .sbox{margin-bottom:16px}
 .seg{display:flex;gap:4px;background:var(--pri2);padding:4px;border-radius:12px;flex-wrap:wrap}
 .seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;font-weight:600;cursor:pointer;white-space:nowrap;padding:0 10px}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15);color:var(--pri)}
@@ -88,16 +88,19 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .note{font-size:13px;color:var(--mute);margin-top:8px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .card.isc{border-left:4px solid var(--ok)}.card.isst{border-left:4px solid #e0b000}
+.rep{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}.rep label{margin-top:0}.rep b{align-self:center}
+@media(max-width:900px){.rep{grid-template-columns:1fr 1fr}.rep b{grid-column:1/-1}}
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.7</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.8</div></div></div>
   <div class="sbox">
     <div class="seg" role="group" aria-label="Zone de recherche">
       <button data-z="dep" aria-pressed="true">Départements</button>
       <button data-z="cp" aria-pressed="false">Codes postaux / communes</button>
       <button data-z="geo" aria-pressed="false">Autour de moi</button>
     </div>
+    <div style="margin-top:10px"><button class="btn s" id="mySec" type="button">Mon secteur</button> <span class="muted" id="mySecL"></span></div>
     <div class="grid2">
       <div id="z-dep"><label for="fDep">Départements (séparés par des virgules)</label><input id="fDep" placeholder="39, 25, 70" inputmode="numeric"></div>
       <div id="z-cp" hidden><label for="fCp">Codes postaux ou communes</label><input id="fCp" placeholder="39600, Dole, Lons-le-Saunier"></div>
@@ -160,7 +163,7 @@ td.n{text-align:right;white-space:nowrap}
   <div class="top"><div><h2 id="bTitle">Activité de l'équipe</h2><div class="muted">Vue responsable : tous les commerciaux</div></div><select id="bPer" style="width:auto"><option value="m">Ce mois-ci</option><option value="t">Ce trimestre</option><option value="y">Cette année</option></select></div>
   <div class="kpis" id="kpis"></div>
   <div class="grid2" style="gap:16px;align-items:start">
-    <div><h3>Par commercial</h3><table class="stack"><thead><tr><th>Commercial</th><th>Visites</th><th>Nouveaux prospects</th><th>Gagnés</th><th>En retard</th></tr></thead><tbody id="bRep"></tbody></table></div>
+    <div><h3>Par commercial</h3><table class="stack"><thead><tr><th>Commercial</th><th>Secteur</th><th>Visites</th><th>Nouveaux prospects</th><th>Gagnés</th><th>En retard</th></tr></thead><tbody id="bRep"></tbody></table></div>
     <div><h3>Visites par semaine</h3><div class="bars" id="bWeeks"></div></div>
   </div>
 </section>
@@ -168,7 +171,8 @@ td.n{text-align:right;white-space:nowrap}
 <section class="view" id="v-reglages">
   <div class="top"><div><h2>Réglages</h2><div class="muted">Équipe et sauvegardes</div></div></div>
   <div class="grid2" style="gap:16px;align-items:start">
-    <div class="sbox"><h3>Commerciaux</h3><ul id="repList" style="padding-left:18px"></ul><div style="display:flex;gap:6px"><input id="repNew" placeholder="Prénom Nom" aria-label="Nouveau commercial"><button class="btn" id="repAdd">Ajouter</button></div></div>
+    <div class="sbox" style="grid-column:1/-1"><h3>Commerciaux et secteurs</h3><p class="muted">Départements et codes postaux séparés par des virgules. Un code postal précis l'emporte sur un département.</p>
+      <div id="repList"></div><div style="display:flex;gap:6px;margin-top:10px"><input id="repNew" placeholder="Prénom Nom du nouveau commercial" aria-label="Nouveau commercial"><button class="btn p" id="repAdd">Ajouter</button></div></div></div>
     <div class="sbox"><h3>Concurrents exclus</h3><p class="muted">Un mot par ligne, comparé au nom, à la raison sociale et aux enseignes (majuscules et accents ignorés).</p><textarea id="exclTxt" placeholder="Seigneurie&#10;Tollens"></textarea><button class="btn" id="exclSave" style="margin-top:8px">Enregistrer la liste</button><div id="exclSir"></div></div>
     <div class="sbox"><h3>Données</h3><p class="muted">Prototype : les données sont enregistrées dans ce navigateur, sur cet appareil. La version équipe les partagera entre tous les commerciaux.</p>
       <div class="acts"><button class="btn" id="expJ">Sauvegarde (JSON)</button><button class="btn" id="expC">Portefeuille (CSV)</button><label class="btn" style="margin:0;color:inherit">Restaurer<input type="file" id="impJ" accept=".json" hidden></label><button class="btn" id="demo">Charger des exemples</button><button class="btn d" id="wipe">Tout effacer</button></div>
@@ -215,6 +219,7 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clea
 /* ---------- données ---------- */
 let S={reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[],excl:['Seigneurie'],exclSiren:[]};
 try{const r=localStorage.getItem('crmp_v1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+if(!S.sect||typeof S.sect!=='object')S.sect={};
 if(!Array.isArray(S.excl))S.excl=['Seigneurie'];if(!Array.isArray(S.exclSiren))S.exclSiren=[];
 const save=()=>{try{localStorage.setItem('crmp_v1',JSON.stringify(S))}catch(e){toast('Enregistrement impossible sur cet appareil')}};
 const acc=id=>S.accounts.find(a=>a.id===id);
@@ -223,6 +228,10 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const byKey=()=>{const m=new Map();S.accounts.forEach(a=>{if(a.siret)m.set(a.siret,a);if(a.siren&&!m.has(a.siren))m.set(a.siren,a)});return m};
 const accOf=(p,m)=>m.get(p.siret)||m.get(p.siren);
 const isComp=p=>(S.exclSiren||[]).some(x=>x.siren===p.siren)||(S.excl||[]).some(w=>w.trim()&&norm(p.all).includes(norm(w.trim())));
+const sec=r=>Object.assign({dep:'',cp:'',tel:'',email:''},(S.sect||{})[r]);
+const lst=s=>String(s||'').split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+const depOfCp=cp=>{cp=String(cp||'');if(cp.startsWith('20'))return +cp<20200?'2A':'2B';return cp.startsWith('97')?cp.slice(0,3):cp.slice(0,2)};
+function repFor(cp){if(!cp)return '';const c=S.reps.find(r=>lst(sec(r).cp).includes(cp));if(c)return c;const d=depOfCp(cp);return S.reps.find(r=>lst(sec(r).dep).includes(d))||''}
 const known=()=>new Set(S.accounts.flatMap(a=>[a.siret,a.siren]).filter(Boolean));
 
 /* ---------- navigation ---------- */
@@ -245,6 +254,11 @@ function presets(){const extra=[...sel].filter(c=>!NAFL[c]);
 const normNaf=s=>{s=s.toUpperCase().replace(/[\s.]/g,'');return /^\d{4}[A-Z]$/.test(s)?s.slice(0,2)+'.'+s.slice(2):null};
 $('#addNaf').onclick=()=>{const c=normNaf($('#fNaf').value);if(!c)return toast('Format attendu : 43.34Z');sel.add(c);$('#fNaf').value='';presets()};
 $$('.seg button').forEach(b=>b.onclick=()=>{zone=b.dataset.z;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));['dep','cp','geo'].forEach(z=>$('#z-'+z).hidden=z!==zone)});
+function fillMySec(force){const s=sec(S.me);$('#mySecL').textContent=s.dep||s.cp?S.me+' : '+[s.dep,s.cp].filter(Boolean).join(' · '):'Aucun secteur défini pour '+S.me+' (Réglages)';
+ if(!force)return;if(!s.dep&&!s.cp)return toast('Définissez le secteur de '+S.me+' dans Réglages');
+ $('#fDep').value=s.dep;$('#fCp').value=s.cp;const z=s.dep?'dep':'cp';$$('.seg button').forEach(x=>{if(x.dataset.z===z)x.click()});
+ if(s.dep&&s.cp)toast('Recherche par départements ; les codes postaux restent disponibles dans l’onglet voisin')}
+$('#mySec').onclick=()=>fillMySec(true);
 $('#fRad').oninput=e=>$('#radV').textContent=e.target.value;
 
 async function cpList(txt){const out=[];for(let t of txt.split(',').map(x=>x.trim()).filter(Boolean)){
@@ -300,7 +314,7 @@ function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if(
  $('#rCount').textContent=last?`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`:'';
  $('#rList').innerHTML=list.length?list.map(p=>{const a=accOf(p,m),i=results.indexOf(p);return `<div class="card${a&&a.statut==='client'?' isc':''}${a&&a.star?' isst':''}"><h4>${esc(p.enseigne||p.nom)}</h4>
   ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)}<br><span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}</div>
-  ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:''}
+  ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
   <div class="acts">${a?`<button class="btn s" data-open="${a.id}">Ouvrir la fiche</button>${a.star?'':`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button>`}`
    :`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button><button class="btn s" data-cli="${i}">Déjà client</button><button class="btn s" data-add="${i}">+ Portefeuille</button>`}</div>
   <div class="acts" style="margin-top:6px"><a class="btn s" href="${goo(p)}" target="_blank" rel="noopener">Google</a><a class="btn s" href="${web(p)}" target="_blank" rel="noopener">Site web</a><a class="btn s" href="${gm(p)}" target="_blank" rel="noopener">Itinéraire</a><a class="btn s" href="${pj(p)}" target="_blank" rel="noopener">Téléphone</a><a class="btn s" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${esc(p.siren)}" target="_blank" rel="noopener">Fiche</a>${a?'':`<button class="btn s d" data-ex="${i}">Exclure ce groupe (toute la France)</button>`}</div></div>`}).join(''):'<div class="empty">Aucun résultat pour ces critères.</div>';
@@ -310,8 +324,8 @@ function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if(
  $$('[data-open]').forEach(b=>b.onclick=()=>openAcc(b.dataset.open));
  $$('[data-ex]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer : exclure '+(results[+b.dataset.ex].nom||'').slice(0,30);return}excludeResult(results[+b.dataset.ex]);renderResults()});
  $('#more').hidden=!last||last.page>=last.total_pages;$('#csvR').hidden=!results.length;drawMap(list)}
-function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,contact:p.dirigeant,tel:'',email:'',statut:'prospect',rep:S.me,notes:'',created:today()},extra||{});
- S.accounts.push(a);save();toast(a.statut==='client'?'Marqué « Déjà client »':a.star?'★ '+APP[a.approche]+' — ajouté au portefeuille':'Ajouté au portefeuille de '+S.me);return a}
+function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,contact:p.dirigeant,tel:'',email:'',statut:'prospect',rep:repFor(p.cp)||S.me,notes:'',created:today()},extra||{});
+ S.accounts.push(a);save();toast((a.statut==='client'?'Marqué « Déjà client »':a.star?'★ '+APP[a.approche]:'Ajouté')+' · attribué à '+a.rep);return a}
 function starResult(p,ap){const a=accOf(p,byKey());if(a){a.star=true;a.approche=ap;save();toast('★ '+APP[ap])}else addFromResult(p,{star:true,approche:ap})}
 function excludeResult(p){S.exclSiren=S.exclSiren||[];if(!S.exclSiren.some(x=>x.siren===p.siren))S.exclSiren.push({siren:p.siren,nom:p.nom});save();toast(p.nom+' exclu des recherches');renderSettings()}
 
@@ -398,14 +412,20 @@ $('#bPer').oninput=renderBoard;
 function renderBoard(){const n=new Date(),p=$('#bPer').value;const from=p==='m'?new Date(n.getFullYear(),n.getMonth(),1):p==='t'?new Date(n.getFullYear(),Math.floor(n.getMonth()/3)*3,1):new Date(n.getFullYear(),0,1);const F=ymd(from),t=today();
  const vs=S.visits.filter(v=>v.date>=F),nw=S.accounts.filter(a=>(a.created||'')>=F),won=S.accounts.filter(a=>(a.wonDate||'')>=F),late=S.visits.filter(v=>v.nextDate&&!v.done&&v.nextDate<t);
  $('#kpis').innerHTML=[[vs.length,'Visites et contacts'],[nw.length,'Nouveaux comptes'],[won.length,'Prospects devenus clients'],[late.length,'Relances en retard','w']].map(k=>`<div class="kpi ${k[2]||''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
- $('#bRep').innerHTML=S.reps.map(r=>`<tr><td><b>${esc(r)}</b></td><td class="n">${vs.filter(v=>v.rep===r).length}</td><td class="n">${nw.filter(a=>a.rep===r).length}</td><td class="n">${won.filter(a=>a.rep===r).length}</td><td class="n">${late.filter(v=>v.rep===r).length}</td></tr>`).join('');
+ $('#bRep').innerHTML=S.reps.map(r=>`<tr><td><b>${esc(r)}</b></td><td>${esc([sec(r).dep,sec(r).cp].filter(Boolean).join(' · ')||'—')}</td><td class="n">${vs.filter(v=>v.rep===r).length}</td><td class="n">${nw.filter(a=>a.rep===r).length}</td><td class="n">${won.filter(a=>a.rep===r).length}</td><td class="n">${late.filter(v=>v.rep===r).length}</td></tr>`).join('');
  const wk=[];const mon=new Date(n);mon.setDate(n.getDate()-((n.getDay()+6)%7));for(let i=7;i>=0;i--){const a=new Date(mon);a.setDate(mon.getDate()-7*i);const b=new Date(a);b.setDate(a.getDate()+7);wk.push([a,S.visits.filter(v=>v.date>=ymd(a)&&v.date<ymd(b)).length])}
  const mx=Math.max(1,...wk.map(w=>w[1]));$('#bWeeks').innerHTML=wk.map(([d,c])=>`<div class="bar"><span>${d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><i style="width:${c/mx*100}%"></i><span>${c}</span></div>`).join('')}
 
 /* ---------- réglages ---------- */
 function renderSettings(){$('#exclTxt').value=(S.excl||[]).join('\n');const xs=S.exclSiren||[];$('#exclSir').innerHTML=xs.length?'<p class="muted" style="margin-top:12px">Entreprises exclues une par une :</p><ul style="padding-left:18px">'+xs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} <button class="btn s" data-xr="${i}">Réintégrer</button></li>`).join('')+'</ul>':'';
- $$('[data-xr]').forEach(b=>b.onclick=()=>{S.exclSiren.splice(+b.dataset.xr,1);save();renderSettings();renderResults()});$('#repList').innerHTML=S.reps.map((r,i)=>`<li style="margin:6px 0">${esc(r)} <button class="btn s d" data-rr="${i}">Retirer</button></li>`).join('');
- $$('[data-rr]').forEach(b=>b.onclick=()=>{if(S.reps.length<2)return toast('Gardez au moins un commercial');S.reps.splice(+b.dataset.rr,1);if(!S.reps.includes(S.me))S.me=S.reps[0];save();fillMe();renderSettings()})}
+ $$('[data-xr]').forEach(b=>b.onclick=()=>{S.exclSiren.splice(+b.dataset.xr,1);save();renderSettings();renderResults()});$('#repList').innerHTML=S.reps.map((r,i)=>{const s=sec(r);return `<div class="rep"><b>${esc(r)}</b>
+  <div><label>Départements</label><input data-sf="dep" data-r="${i}" value="${esc(s.dep)}" placeholder="39, 25"></div>
+  <div><label>Codes postaux</label><input data-sf="cp" data-r="${i}" value="${esc(s.cp)}" placeholder="70000, 70100"></div>
+  <div><label>Téléphone</label><input data-sf="tel" data-r="${i}" type="tel" value="${esc(s.tel)}"></div>
+  <div><label>E-mail</label><input data-sf="email" data-r="${i}" type="email" value="${esc(s.email)}"></div>
+  <button class="btn s d" data-rr="${i}">Retirer</button></div>`}).join('');
+ $$('[data-sf]').forEach(x=>x.onchange=()=>{const r=S.reps[+x.dataset.r];S.sect[r]=Object.assign(sec(r),{[x.dataset.sf]:x.value.trim()});save();toast('Secteur de '+r+' enregistré');renderBoard()});
+ $$('[data-rr]').forEach(b=>b.onclick=()=>{if(S.reps.length<2)return toast('Gardez au moins un commercial');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer';return}const r=S.reps.splice(+b.dataset.rr,1)[0];delete S.sect[r];if(!S.reps.includes(S.me))S.me=S.reps[0];save();fillMe();renderSettings()})}
 $('#exclSave').onclick=()=>{S.excl=$('#exclTxt').value.split('\n').map(s=>s.trim()).filter(Boolean);save();toast('Liste des concurrents enregistrée');if(results.length)renderResults()};
 $('#repAdd').onclick=()=>{const v=$('#repNew').value.trim();if(!v||S.reps.includes(v))return;S.reps.push(v);$('#repNew').value='';save();fillMe();renderSettings()};
 $('#expJ').onclick=()=>dl('crm-sauvegarde-'+today()+'.json',JSON.stringify(S,null,1),'application/json');
@@ -413,13 +433,13 @@ $('#expC').onclick=()=>dl('portefeuille-'+today()+'.csv',csv([['Nom','Raison soc
 $('#impJ').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.accounts))throw 0;S=Object.assign({reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[]},j);save();fillMe();render();$('#setMsg').textContent='Sauvegarde restaurée.'}catch(x){$('#setMsg').textContent='Fichier non reconnu.'}};
 $('#wipe').onclick=e=>{if(e.target.dataset.ok){S={reps:S.reps,me:S.me,accounts:[],visits:[]};save();render();e.target.textContent='Tout effacer';delete e.target.dataset.ok;$('#setMsg').textContent='Données effacées.'}else{e.target.dataset.ok=1;e.target.textContent='Confirmer : tout effacer'}};
 $('#demo').onclick=()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return ymd(x)};
- if(S.reps.length<3)S.reps=['Julien Martin','Sophie Bernard','Karim Haddad'];S.me=S.reps[0];
+ if(S.reps.length<3){S.reps=['Julien Martin','Sophie Bernard','Karim Haddad'];S.sect={'Julien Martin':{dep:'39'},'Sophie Bernard':{dep:'25, 90'},'Karim Haddad':{dep:'70'}}}S.me=S.reps[0];
  const A=[['Peintures Comtoises','Dole','39100','client',0],['Déco Jura Habitat','Lons-le-Saunier','39000','contact',1],['Carrosserie du Revermont','Lons-le-Saunier','39000','prospect',2],['Métallerie Bisontine','Besançon','25000','client',1],['Bois & Menuiseries du Doubs','Pontarlier','25300','prospect',0],['Façades Franc-Comtoises','Vesoul','70000','perdu',2]];
  A.forEach(([nom,ville,cp,statut,r],i)=>{const id=uid();S.accounts.push({id,nom,ville,cp,adresse:cp+' '+ville.toUpperCase(),statut,rep:S.reps[r],contact:'',tel:'',email:'',notes:'Exemple',created:d(-40+i*6),wonDate:statut==='client'?d(-10-i):''});
   S.visits.push({id:uid(),accountId:id,date:d(-20+i*3),type:i%2?'Appel':'Visite',rep:S.reps[r],cr:'Exemple de compte-rendu : présentation de la gamme, besoins identifiés.',next:i%3?'Envoyer un devis':'Relancer',nextDate:d(-3+i*3)})});
  save();fillMe();render();$('#setMsg').textContent='Exemples chargés (fictifs).'};
 
-function render(){fillMe();renderAccounts();renderVisits();renderBoard();renderSettings()}
+function render(){fillMe();fillMySec();renderAccounts();renderVisits();renderBoard();renderSettings()}
 presets();fillMe();drawMap([]);show(location.hash.slice(1));
 }
 </script>
