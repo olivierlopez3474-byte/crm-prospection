@@ -91,16 +91,19 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .rep{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}.rep label{margin-top:0}.rep b{align-self:center}
 @media(max-width:900px){.rep{grid-template-columns:1fr 1fr}.rep b{grid-column:1/-1}}
 .exbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:10px;border-radius:10px;background:light-dark(#fbeceb,#2a1715)}.exbox .muted{width:100%}
+.prof{display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1.2fr));gap:8px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}.prof label{margin-top:0}.prof textarea{min-height:104px}.prof .acts{grid-column:1/-1}
+@media(max-width:900px){.prof{grid-template-columns:1fr}}
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.3</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.4</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
-      <button data-m="wide" aria-pressed="false">Élargie : tous les vendeurs de peinture</button>
+      <button data-m="wide" aria-pressed="false">Élargie</button>
     </div>
-    <p class="note" id="wideInfo" hidden>La recherche élargie combine : vos codes cochés + les codes voisins (quincaillerie, revêtements, négoce de matériaux et de produits chimiques), une recherche par mots-clés (peinture, droguerie, couleurs, décoration) dans la base officielle, et les commerces recensés sur OpenStreetMap (magasins de peinture, bricolage, quincailleries, négoces, artisans peintres), souvent avec téléphone et site. Compter 10 à 30 secondes.</p>
+    <div id="wideInfo" hidden><div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap"><div style="flex:1 1 220px"><label for="profSel" style="margin-top:0">Profil de recherche élargie</label><select id="profSel"></select></div><a class="btn s" href="#reglages">Modifier les profils</a></div>
+      <p class="note" id="profDesc"></p></div>
     <div class="seg" role="group" aria-label="Zone de recherche">
       <button data-z="dep" aria-pressed="true">Départements</button>
       <button data-z="cp" aria-pressed="false">Codes postaux / communes</button>
@@ -182,6 +185,8 @@ td.n{text-align:right;white-space:nowrap}
   <div class="grid2" style="gap:16px;align-items:start">
     <div class="sbox" style="grid-column:1/-1"><h3>Commerciaux et secteurs</h3><p class="muted">Départements et codes postaux séparés par des virgules. Un code postal précis l'emporte sur un département.</p>
       <div id="repList"></div><div style="display:flex;gap:6px;margin-top:10px"><input id="repNew" placeholder="Prénom Nom du nouveau commercial" aria-label="Nouveau commercial"><button class="btn p" id="repAdd">Ajouter</button></div></div></div>
+    <div class="sbox"><h3>Profils de recherche élargie</h3><p class="muted">Un profil par métier ou produit. Codes NAF, mots-clés (cherchés dans les noms et enseignes) et types de commerces OpenStreetMap au format clé=valeur (ex. shop=tyres, shop=paint, craft=painter), séparés par des virgules.</p>
+      <div id="profList"></div><div class="acts" style="margin-top:10px"><button class="btn p" id="profAdd">+ Nouveau profil</button><button class="btn" id="profReset">Remettre les profils d'origine</button></div></div>
     <div class="sbox"><h3>Concurrents exclus</h3><p class="muted">Un mot par ligne, comparé au nom, à la raison sociale et aux enseignes (majuscules et accents ignorés).</p><textarea id="exclTxt" placeholder="Seigneurie&#10;Tollens"></textarea><button class="btn" id="exclSave" style="margin-top:8px">Enregistrer la liste</button><div id="exclSir"></div></div>
     <div class="sbox"><h3>Données</h3><p class="muted">Prototype : les données sont enregistrées dans ce navigateur, sur cet appareil. La version équipe les partagera entre tous les commerciaux.</p>
       <div class="acts"><button class="btn" id="expJ">Sauvegarde (JSON)</button><button class="btn" id="expC">Portefeuille (CSV)</button><label class="btn" style="margin:0;color:inherit">Restaurer<input type="file" id="impJ" accept=".json" hidden></label><button class="btn" id="demo">Charger des exemples</button><button class="btn d" id="wipe">Tout effacer</button></div>
@@ -229,6 +234,9 @@ const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clea
 /* ---------- données ---------- */
 let S={reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[],excl:['Seigneurie','Chromologie'],exclSiren:[]};
 try{const r=localStorage.getItem('crmp_v1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const DEF_PROF=[{id:'peinture',name:'Peinture',naf:'47.52A, 47.52B, 47.53Z, 46.73A, 46.73B, 46.74A, 46.75Z, 43.34Z',kw:'peinture, droguerie, couleurs, decoration, revetements',osm:'shop=paint, shop=doityourself, shop=hardware, shop=trade, shop=interior_decoration, craft=painter'},
+ {id:'pneus',name:'Pneus',naf:'45.32Z, 45.31Z, 45.20A, 45.20B, 45.11Z, 45.40Z',kw:'pneu, pneus, pneumatique, pneumatiques',osm:'shop=tyres, shop=car_repair, shop=car, shop=motorcycle'}];
+if(!Array.isArray(S.profiles)||!S.profiles.length)S.profiles=JSON.parse(JSON.stringify(DEF_PROF));if(!S.profiles.some(x=>x.id===S.prof))S.prof=S.profiles[0].id;
 if(!S.sect||typeof S.sect!=='object')S.sect={};
 if(!Array.isArray(S.excl))S.excl=['Seigneurie','Chromologie'];if(!S.mig1){if(!S.excl.some(w=>String(w).toLowerCase().includes('chromologie')))S.excl.push('Chromologie');S.mig1=1}if(!Array.isArray(S.exclSiren))S.exclSiren=[];
 const save=()=>{try{localStorage.setItem('crmp_v1',JSON.stringify(S))}catch(e){toast('Enregistrement impossible sur cet appareil')}};
@@ -309,10 +317,15 @@ try{const s=JSON.parse(localStorage.getItem(PK)||'null');if(s){$('#fDep').value=
 const keepSearch=()=>{try{localStorage.setItem(PK,JSON.stringify({dep:$('#fDep').value,cp:$('#fCp').value,eff:$('#fEff').value,rad:$('#fRad').value,naf:[...sel]}))}catch(e){}};
 $('#go').onclick=()=>{keepSearch();mode==='wide'?searchWide():search(true)};
 let mode='naf';
+function fillProf(){$('#profSel').innerHTML=S.profiles.map(x=>`<option value="${esc(x.id)}"${x.id===S.prof?' selected':''}>${esc(x.name)}</option>`).join('');const p=prof();
+ $('#profDesc').textContent=`Combine la base officielle par codes NAF (${csvl(p.naf).join(', ')||'aucun'}), par mots-clés dans les noms (${csvl(p.kw).join(', ')||'aucun'}) et OpenStreetMap (${csvl(p.osm).join(', ')||'aucun'}). Compter 10 à 30 secondes.`;$('#modeSeg [data-m=wide]').textContent='Élargie : profil « '+p.name+' »'}
+$('#profSel').onchange=e=>{S.prof=e.target.value;save();fillProf()};
 $$('#modeSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('#modeSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#wideInfo').hidden=mode!=='wide';$('#go').textContent=mode==='wide'?'Recherche élargie':'Rechercher'});
-const WIDE_NAF=['47.52A','47.52B','47.53Z','46.73A','46.73B','46.74A','46.75Z','43.34Z'];
-const WIDE_KW=['peinture','droguerie','couleurs','decoration','revetements'];
-const OSMK={paint:'Magasin de peinture',doityourself:'Bricolage',hardware:'Quincaillerie',trade:'Négoce matériaux',interior_decoration:'Décoration',painter:'Artisan peintre'};
+const prof=()=>S.profiles.find(x=>x.id===S.prof)||S.profiles[0];
+const csvl=s=>String(s||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+const profNaf=()=>csvl(prof().naf).map(normNaf).filter(Boolean);
+const profOsm=()=>csvl(prof().osm).map(t=>t.split('=').map(x=>x.trim().replace(/["\\\[\]]/g,''))).filter(t=>t.length===2&&t[0]&&t[1]);
+const OSMK={paint:'Magasin de peinture',doityourself:'Bricolage',hardware:'Quincaillerie',trade:'Négoce matériaux',interior_decoration:'Décoration',painter:'Artisan peintre',tyres:'Pneus',car_repair:'Garage',car:'Concession auto',motorcycle:'Moto'};
 const nkey=s=>norm(s).replace(/\b(sarl|sas|sasu|eurl|sa|snc|ets|etablissements|societe|ste|et fils|fils)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function sirene(o){const r=await fetch(await buildQuery(o));if(r.status===429){await sleep(1200);return sirene(o)}if(!r.ok)throw new Error('Erreur du service ('+r.status+')');return r.json()}
@@ -322,19 +335,20 @@ async function osmQuery(){let loc;
  const cps=lastCps.length?lastCps:await cpList($('#fCp').value);const cs=[];for(const c of cps.slice(0,15)){try{const j=await (await fetch('https://geo.api.gouv.fr/communes?codePostal='+c+'&fields=centre')).json();j.forEach(x=>x.centre&&cs.push(x.centre.coordinates))}catch(e){}}
  if(!cs.length)return [];return osmRun('',cs.slice(0,25).map(([lo,la])=>`(around:7000,${la},${lo})`))}
 async function osmRun(pre,filt){const fs=Array.isArray(filt)?filt:[filt];
- const body=`[out:json][timeout:50];${pre}(${fs.map(f=>`nwr${f}["shop"~"^(paint|doityourself|hardware|trade|interior_decoration)$"];nwr${f}["craft"="painter"];`).join('')});out center meta 600;`;
+ const tags=profOsm();if(!tags.length)return [];
+ const body=`[out:json][timeout:50];${pre}(${fs.map(f=>tags.map(([k,v])=>`nwr${f}["${k}"="${v}"];`).join('')).join('')});out center meta 600;`;
  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(body),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
  if(!r.ok)throw new Error('OpenStreetMap indisponible ('+r.status+')');const j=await r.json();
- return (j.elements||[]).map(e=>{const t=e.tags||{};const nm=t.name||t.brand;if(!nm)return null;const k=t.shop||t.craft;
+ return (j.elements||[]).map(e=>{const t=e.tags||{};const nm=t.name||t.brand;if(!nm)return null;const mt=profOsm().find(([kk,vv])=>t[kk]===vv);const k=mt?mt[1]:(t.shop||t.craft||'');
   const cp=t['addr:postcode']||'',city=t['addr:city']||'';
-  return {src:'osm',siret:'osm:'+e.type+'/'+e.id,siren:'',nom:nm,enseigne:t.brand&&t.brand!==nm?'':'',naf:'',kind:OSMK[k]||k,adresse:[[t['addr:housenumber'],t['addr:street']].filter(Boolean).join(' '),[cp,city].filter(Boolean).join(' ')].filter(Boolean).join(', '),cp,ville:city,
+  return {src:'osm',siret:'osm:'+e.type+'/'+e.id,siren:'',nom:nm,enseigne:t.brand&&t.brand!==nm?'':'',naf:'',kind:OSMK[k]||k.replace(/_/g,' '),adresse:[[t['addr:housenumber'],t['addr:street']].filter(Boolean).join(' '),[cp,city].filter(Boolean).join(' ')].filter(Boolean).join(', '),cp,ville:city,
    yr:(e.timestamp||'').slice(0,4),lat:e.lat||(e.center||{}).lat||null,lng:e.lon||(e.center||{}).lon||null,tel:t.phone||t['contact:phone']||'',site:t.website||t['contact:website']||'',email:t.email||t['contact:email']||'',all:[nm,t.brand,t.operator].filter(Boolean).join(' | ')}}).filter(Boolean)}
 async function searchWide(){page=1;results=[];last=null;const btn=$('#go');btn.disabled=true;const st=t=>{btn.textContent=t};const seen=new Set(),add=a=>a.forEach(x=>{const k=x.siret||norm(x.nom+x.cp);if(!seen.has(k)){seen.add(k);results.push(x)}});
  const counts={naf:0,kw:0,osm:0};const errs=[];
  try{if(zone==='cp')lastCps=await cpList($('#fCp').value);
-  const naf=[...new Set([...sel,...WIDE_NAF])];
-  for(let pg=1;pg<=3;pg++){st('Base officielle : activités ('+pg+'/3)…');const j=await sirene({naf,page:pg,q:'',keepPos:pg>1});const a=(j.results||[]).flatMap(flatten);counts.naf+=a.length;add(a);if(pg>=j.total_pages)break;await sleep(250)}
-  if(zone!=='geo')for(const kw of WIDE_KW){st('Base officielle : « '+kw+' »…');try{const j=await sirene({noNaf:true,q:kw,page:1});const a=(j.results||[]).flatMap(flatten).map(x=>Object.assign(x,{kw}));const n=results.length;add(a);counts.kw+=results.length-n}catch(e){errs.push(kw)}await sleep(250)}
+  const naf=[...new Set(profNaf())];if(!naf.length&&!csvl(prof().kw).length&&!profOsm().length)throw new Error('Le profil « '+prof().name+' » est vide : complétez-le dans Réglages');
+  if(naf.length)for(let pg=1;pg<=3;pg++){st('Base officielle : activités ('+pg+'/3)…');const j=await sirene({naf,page:pg,q:'',keepPos:pg>1});const a=(j.results||[]).flatMap(flatten);counts.naf+=a.length;add(a);if(pg>=j.total_pages)break;await sleep(250)}
+  if(zone!=='geo')for(const kw of csvl(prof().kw)){st('Base officielle : « '+kw+' »…');try{const j=await sirene({noNaf:true,q:kw,page:1});const a=(j.results||[]).flatMap(flatten).map(x=>Object.assign(x,{kw}));const n=results.length;add(a);counts.kw+=results.length-n}catch(e){errs.push(kw)}await sleep(250)}
  }catch(e){errs.push(e.message)}
  st('OpenStreetMap…');
  try{const o=await osmQuery();const sk=new Set(results.flatMap(x=>[nkey(x.enseigne),nkey(x.nom)]).filter(Boolean));const n=results.length;add(o.filter(x=>!sk.has(nkey(x.nom))));counts.osm=results.length-n}catch(e){errs.push(e.message)}
@@ -472,7 +486,15 @@ function renderBoard(){const n=new Date(),p=$('#bPer').value;const from=p==='m'?
  const mx=Math.max(1,...wk.map(w=>w[1]));$('#bWeeks').innerHTML=wk.map(([d,c])=>`<div class="bar"><span>${d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</span><i style="width:${c/mx*100}%"></i><span>${c}</span></div>`).join('')}
 
 /* ---------- réglages ---------- */
-function renderSettings(){$('#exclTxt').value=(S.excl||[]).join('\n');const xs=S.exclSiren||[];$('#exclSir').innerHTML=xs.length?'<p class="muted" style="margin-top:12px">Entreprises exclues une par une :</p><ul style="padding-left:18px">'+xs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} <button class="btn s" data-xr="${i}">Réintégrer</button></li>`).join('')+'</ul>':'';
+function renderProfiles(){$('#profList').innerHTML=S.profiles.map((x,i)=>`<div class="prof"><div><label>Nom du profil</label><input data-pf="name" data-i="${i}" value="${esc(x.name)}"></div>
+  <div><label>Codes NAF</label><textarea data-pf="naf" data-i="${i}" rows="2">${esc(x.naf)}</textarea></div>
+  <div><label>Mots-clés</label><textarea data-pf="kw" data-i="${i}" rows="2">${esc(x.kw)}</textarea></div>
+  <div><label>OpenStreetMap</label><textarea data-pf="osm" data-i="${i}" rows="2">${esc(x.osm)}</textarea></div>
+  <div class="acts"><button class="btn s" data-pdup="${i}">Dupliquer</button><button class="btn s d" data-pdel="${i}">Supprimer</button></div></div>`).join('');
+ $$('[data-pf]').forEach(x=>x.onchange=()=>{S.profiles[+x.dataset.i][x.dataset.pf]=x.value.trim();save();fillProf();toast('Profil enregistré')});
+ $$('[data-pdup]').forEach(b=>b.onclick=()=>{const c=JSON.parse(JSON.stringify(S.profiles[+b.dataset.pdup]));c.id=uid();c.name+=' (copie)';S.profiles.push(c);save();renderProfiles();fillProf()});
+ $$('[data-pdel]').forEach(b=>b.onclick=()=>{if(S.profiles.length<2)return toast('Gardez au moins un profil');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer';return}S.profiles.splice(+b.dataset.pdel,1);if(!S.profiles.some(x=>x.id===S.prof))S.prof=S.profiles[0].id;save();renderProfiles();fillProf()})}
+function renderSettings(){renderProfiles();$('#exclTxt').value=(S.excl||[]).join('\n');const xs=S.exclSiren||[];$('#exclSir').innerHTML=xs.length?'<p class="muted" style="margin-top:12px">Entreprises exclues une par une :</p><ul style="padding-left:18px">'+xs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} <button class="btn s" data-xr="${i}">Réintégrer</button></li>`).join('')+'</ul>':'';
  $$('[data-xr]').forEach(b=>b.onclick=()=>{S.exclSiren.splice(+b.dataset.xr,1);save();renderSettings();renderResults()});$('#repList').innerHTML=S.reps.map((r,i)=>{const s=sec(r);return `<div class="rep"><b>${esc(r)}</b>
   <div><label>Départements</label><input data-sf="dep" data-r="${i}" value="${esc(s.dep)}" placeholder="39, 25"></div>
   <div><label>Codes postaux</label><input data-sf="cp" data-r="${i}" value="${esc(s.cp)}" placeholder="70000, 70100"></div>
@@ -481,6 +503,8 @@ function renderSettings(){$('#exclTxt').value=(S.excl||[]).join('\n');const xs=S
   <button class="btn s d" data-rr="${i}">Retirer</button></div>`}).join('');
  $$('[data-sf]').forEach(x=>x.onchange=()=>{const r=S.reps[+x.dataset.r];S.sect[r]=Object.assign(sec(r),{[x.dataset.sf]:x.value.trim()});save();toast('Secteur de '+r+' enregistré');renderBoard()});
  $$('[data-rr]').forEach(b=>b.onclick=()=>{if(S.reps.length<2)return toast('Gardez au moins un commercial');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer';return}const r=S.reps.splice(+b.dataset.rr,1)[0];delete S.sect[r];if(!S.reps.includes(S.me))S.me=S.reps[0];save();fillMe();renderSettings()})}
+$('#profAdd').onclick=()=>{const n={id:uid(),name:'Nouveau profil',naf:'',kw:'',osm:''};S.profiles.push(n);save();renderProfiles();fillProf();setTimeout(()=>$$('[data-pf=name]').pop().focus(),50)};
+$('#profReset').onclick=e=>{if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='Confirmer : remettre Peinture et Pneus';return}S.profiles=JSON.parse(JSON.stringify(DEF_PROF));S.prof=S.profiles[0].id;save();renderProfiles();fillProf();e.target.textContent="Remettre les profils d'origine";delete e.target.dataset.ok};
 $('#exclSave').onclick=()=>{S.excl=$('#exclTxt').value.split('\n').map(s=>s.trim()).filter(Boolean);save();toast('Liste des concurrents enregistrée');if(results.length)renderResults()};
 $('#repAdd').onclick=()=>{const v=$('#repNew').value.trim();if(!v||S.reps.includes(v))return;S.reps.push(v);$('#repNew').value='';save();fillMe();renderSettings()};
 $('#expJ').onclick=()=>dl('crm-sauvegarde-'+today()+'.json',JSON.stringify(S,null,1),'application/json');
@@ -494,7 +518,7 @@ $('#demo').onclick=()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()+n);
   S.visits.push({id:uid(),accountId:id,date:d(-20+i*3),type:i%2?'Appel':'Visite',rep:S.reps[r],cr:'Exemple de compte-rendu : présentation de la gamme, besoins identifiés.',next:i%3?'Envoyer un devis':'Relancer',nextDate:d(-3+i*3)})});
  save();fillMe();render();$('#setMsg').textContent='Exemples chargés (fictifs).'};
 
-function render(){fillMe();fillMySec();renderAccounts();renderVisits();renderBoard();renderSettings()}
+function render(){fillMe();fillMySec();fillProf();renderAccounts();renderVisits();renderBoard();renderSettings()}
 presets();fillMe();drawMap([]);show(location.hash.slice(1));
 }
 </script>
