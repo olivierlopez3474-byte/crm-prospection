@@ -90,10 +90,11 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .card.isc{border-left:4px solid var(--ok)}.card.isst{border-left:4px solid #e0b000}
 .rep{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}.rep label{margin-top:0}.rep b{align-self:center}
 @media(max-width:900px){.rep{grid-template-columns:1fr 1fr}.rep b{grid-column:1/-1}}
+.exbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:10px;border-radius:10px;background:light-dark(#fbeceb,#2a1715)}.exbox .muted{width:100%}
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.8</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.9</div></div></div>
   <div class="sbox">
     <div class="seg" role="group" aria-label="Zone de recherche">
       <button data-z="dep" aria-pressed="true">Départements</button>
@@ -217,10 +218,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2200)};
 
 /* ---------- données ---------- */
-let S={reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[],excl:['Seigneurie'],exclSiren:[]};
+let S={reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[],excl:['Seigneurie','Chromologie'],exclSiren:[]};
 try{const r=localStorage.getItem('crmp_v1');if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 if(!S.sect||typeof S.sect!=='object')S.sect={};
-if(!Array.isArray(S.excl))S.excl=['Seigneurie'];if(!Array.isArray(S.exclSiren))S.exclSiren=[];
+if(!Array.isArray(S.excl))S.excl=['Seigneurie','Chromologie'];if(!S.mig1){if(!S.excl.some(w=>String(w).toLowerCase().includes('chromologie')))S.excl.push('Chromologie');S.mig1=1}if(!Array.isArray(S.exclSiren))S.exclSiren=[];
 const save=()=>{try{localStorage.setItem('crmp_v1',JSON.stringify(S))}catch(e){toast('Enregistrement impossible sur cet appareil')}};
 const acc=id=>S.accounts.find(a=>a.id===id);
 const visOf=id=>S.visits.filter(v=>v.accountId===id).sort((a,b)=>b.date.localeCompare(a.date));
@@ -317,16 +318,22 @@ function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if(
   ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
   <div class="acts">${a?`<button class="btn s" data-open="${a.id}">Ouvrir la fiche</button>${a.star?'':`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button>`}`
    :`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button><button class="btn s" data-cli="${i}">Déjà client</button><button class="btn s" data-add="${i}">+ Portefeuille</button>`}</div>
-  <div class="acts" style="margin-top:6px"><a class="btn s" href="${goo(p)}" target="_blank" rel="noopener">Google</a><a class="btn s" href="${web(p)}" target="_blank" rel="noopener">Site web</a><a class="btn s" href="${gm(p)}" target="_blank" rel="noopener">Itinéraire</a><a class="btn s" href="${pj(p)}" target="_blank" rel="noopener">Téléphone</a><a class="btn s" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${esc(p.siren)}" target="_blank" rel="noopener">Fiche</a>${a?'':`<button class="btn s d" data-ex="${i}">Exclure ce groupe (toute la France)</button>`}</div></div>`}).join(''):'<div class="empty">Aucun résultat pour ces critères.</div>';
+  <div class="acts" style="margin-top:6px"><a class="btn s" href="${goo(p)}" target="_blank" rel="noopener">Google</a><a class="btn s" href="${web(p)}" target="_blank" rel="noopener">Site web</a><a class="btn s" href="${gm(p)}" target="_blank" rel="noopener">Itinéraire</a><a class="btn s" href="${pj(p)}" target="_blank" rel="noopener">Téléphone</a><a class="btn s" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${esc(p.siren)}" target="_blank" rel="noopener">Fiche</a>${a?'':`<button class="btn s d" data-ex="${i}">Exclure (concurrent)</button>`}</div></div>`}).join(''):'<div class="empty">Aucun résultat pour ces critères.</div>';
  $$('[data-add]').forEach(b=>b.onclick=()=>{addFromResult(results[+b.dataset.add]);renderResults()});
  $$('[data-cli]').forEach(b=>b.onclick=()=>{addFromResult(results[+b.dataset.cli],{statut:'client'});renderResults()});
  $$('[data-star]').forEach(b=>b.onclick=()=>{starResult(results[+b.dataset.star],b.dataset.ap);renderResults()});
  $$('[data-open]').forEach(b=>b.onclick=()=>openAcc(b.dataset.open));
- $$('[data-ex]').forEach(b=>b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer : exclure '+(results[+b.dataset.ex].nom||'').slice(0,30);return}excludeResult(results[+b.dataset.ex]);renderResults()});
+ $$('[data-ex]').forEach(b=>b.onclick=()=>{const p=results[+b.dataset.ex];const w=document.createElement('div');w.className='exbox';
+  const lab=document.createElement('div');lab.className='muted';lab.textContent='Exclure de toutes les recherches :';
+  const mk=(t,f)=>{const x=document.createElement('button');x.className='btn s d';x.textContent=t;x.onclick=f;return x};
+  const nm=(p.enseigne||p.nom||'').trim();
+  w.append(lab,mk('Tout ce qui contient « '+nm.slice(0,40)+' »',()=>excludeWord(nm)),mk('Seulement cette entreprise (SIREN)',()=>{excludeResult(p);renderResults()}),mk('Annuler',()=>w.remove()));
+  w.lastChild.className='btn s';b.parentNode.after(w);b.remove()});
  $('#more').hidden=!last||last.page>=last.total_pages;$('#csvR').hidden=!results.length;drawMap(list)}
 function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,contact:p.dirigeant,tel:'',email:'',statut:'prospect',rep:repFor(p.cp)||S.me,notes:'',created:today()},extra||{});
  S.accounts.push(a);save();toast((a.statut==='client'?'Marqué « Déjà client »':a.star?'★ '+APP[a.approche]:'Ajouté')+' · attribué à '+a.rep);return a}
 function starResult(p,ap){const a=accOf(p,byKey());if(a){a.star=true;a.approche=ap;save();toast('★ '+APP[ap])}else addFromResult(p,{star:true,approche:ap})}
+function excludeWord(w){w=w.trim();if(!w)return;if(!S.excl.some(x=>norm(x)===norm(w)))S.excl.push(w);save();toast('« '+w+' » exclu partout en France');renderSettings();renderResults()}
 function excludeResult(p){S.exclSiren=S.exclSiren||[];if(!S.exclSiren.some(x=>x.siren===p.siren))S.exclSiren.push({siren:p.siren,nom:p.nom});save();toast(p.nom+' exclu des recherches');renderSettings()}
 
 function drawMap(list){if(!window.L)return;if(!map){map=L.map('map').setView([46.8,2.4],5);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map)}
