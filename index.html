@@ -94,8 +94,13 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 0.9</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.0</div></div></div>
   <div class="sbox">
+    <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
+      <button data-m="naf" aria-pressed="true">Par codes NAF</button>
+      <button data-m="wide" aria-pressed="false">Élargie : tous les vendeurs de peinture</button>
+    </div>
+    <p class="note" id="wideInfo" hidden>La recherche élargie combine : vos codes cochés + les codes voisins (bricolage, droguerie, négoce, commerce non spécialisé…), une recherche par mots-clés (peinture, droguerie, couleurs, décoration) dans la base officielle, et les commerces recensés sur OpenStreetMap (magasins de peinture, bricolage, quincailleries, négoces, artisans peintres), souvent avec téléphone et site. Compter 10 à 30 secondes.</p>
     <div class="seg" role="group" aria-label="Zone de recherche">
       <button data-z="dep" aria-pressed="true">Départements</button>
       <button data-z="cp" aria-pressed="false">Codes postaux / communes</button>
@@ -201,6 +206,7 @@ const NAF=[
  ['Bâtiment & finition',[['43.34Z','Travaux de peinture et vitrerie'],['43.31Z','Plâtrerie'],['43.39Z','Autres travaux de finition'],['43.32A','Menuiserie bois et PVC'],['43.91B','Couverture'],['41.20A','Construction de maisons']]],
  ['Distribution',[['47.52A','Quincaillerie, peintures (< 400 m²)'],['47.52B','Quincaillerie, peintures (≥ 400 m²)'],['47.53Z','Tapis, papiers peints, revêtements'],['46.73A','Gros : bois et matériaux'],['46.73B','Gros : sanitaires et décoration'],['46.75Z','Gros : produits chimiques']]],
  ['Industrie',[['25.61Z','Traitement et revêtement des métaux'],['25.11Z','Structures métalliques'],['25.62B','Mécanique industrielle'],['16.23Z','Charpentes et menuiseries'],['31.09B','Fabrication de meubles'],['28.30Z','Machines agricoles']]],
+ ['Autres vendeurs possibles',[['46.74A','Gros : quincaillerie'],['46.69B','Gros : fournitures industrielles'],['46.90Z','Gros non spécialisé'],['47.59B','Détail : équipement du foyer'],['47.19B','Grands magasins non alimentaires'],['47.78C','Autres commerces spécialisés']]],
  ['Auto & transport',[['45.20A','Réparation véhicules légers'],['45.20B','Réparation autres véhicules'],['29.20Z','Carrosseries et remorques'],['33.15Z','Réparation navale']]]];
 const NAFL={};NAF.forEach(g=>g[1].forEach(([c,l])=>NAFL[c]=l));
 const EFF={NN:'Non renseigné','00':'0 salarié','01':'1-2','02':'3-5','03':'6-9','11':'10-19','12':'20-49','21':'50-99','22':'100-199','31':'200-249','32':'250-499','41':'500-999','42':'1000-1999','51':'2000+','52':'5000+','53':'10000+'};
@@ -254,10 +260,10 @@ function presets(){const extra=[...sel].filter(c=>!NAFL[c]);
  $$('#nafPresets .chip').forEach(b=>b.onclick=()=>{const c=b.dataset.c;sel.has(c)?sel.delete(c):sel.add(c);presets()})}
 const normNaf=s=>{s=s.toUpperCase().replace(/[\s.]/g,'');return /^\d{4}[A-Z]$/.test(s)?s.slice(0,2)+'.'+s.slice(2):null};
 $('#addNaf').onclick=()=>{const c=normNaf($('#fNaf').value);if(!c)return toast('Format attendu : 43.34Z');sel.add(c);$('#fNaf').value='';presets()};
-$$('.seg button').forEach(b=>b.onclick=()=>{zone=b.dataset.z;$$('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));['dep','cp','geo'].forEach(z=>$('#z-'+z).hidden=z!==zone)});
+$$('.seg:not(#modeSeg) button').forEach(b=>b.onclick=()=>{zone=b.dataset.z;$$('.seg:not(#modeSeg) button').forEach(x=>x.setAttribute('aria-pressed',x===b));['dep','cp','geo'].forEach(z=>$('#z-'+z).hidden=z!==zone)});
 function fillMySec(force){const s=sec(S.me);$('#mySecL').textContent=s.dep||s.cp?S.me+' : '+[s.dep,s.cp].filter(Boolean).join(' · '):'Aucun secteur défini pour '+S.me+' (Réglages)';
  if(!force)return;if(!s.dep&&!s.cp)return toast('Définissez le secteur de '+S.me+' dans Réglages');
- $('#fDep').value=s.dep;$('#fCp').value=s.cp;const z=s.dep?'dep':'cp';$$('.seg button').forEach(x=>{if(x.dataset.z===z)x.click()});
+ $('#fDep').value=s.dep;$('#fCp').value=s.cp;const z=s.dep?'dep':'cp';$$('.seg:not(#modeSeg) button').forEach(x=>{if(x.dataset.z===z)x.click()});
  if(s.dep&&s.cp)toast('Recherche par départements ; les codes postaux restent disponibles dans l’onglet voisin')}
 $('#mySec').onclick=()=>fillMySec(true);
 $('#fRad').oninput=e=>$('#radV').textContent=e.target.value;
@@ -268,12 +274,11 @@ async function cpList(txt){const out=[];for(let t of txt.split(',').map(x=>x.tri
  return [...new Set(out)]}
 function getPos(){return new Promise((ok,ko)=>{if(!navigator.geolocation)return ko(new Error('Géolocalisation indisponible'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>ko(new Error('Position refusée ou indisponible')),{enableHighAccuracy:true,timeout:15000})})}
 
-async function buildQuery(){const p=new URLSearchParams({per_page:25,page,etat_administratif:'A'});
- if(!sel.size)throw new Error('Choisissez au moins une activité');
- p.set('activite_principale',[...sel].join(','));
+async function buildQuery(o){o=o||{};const pg=o.page||page,naf=o.naf||[...sel];const p=new URLSearchParams({per_page:25,page:pg,etat_administratif:'A'});
+ if(!o.noNaf){if(!naf.length)throw new Error('Choisissez au moins une activité');p.set('activite_principale',naf.join(','))}
  if($('#fEff').value)p.set('tranche_effectif_salarie',$('#fEff').value);
- if($('#fTxt').value.trim())p.set('q',$('#fTxt').value.trim());
- if(zone==='geo'){if(!myPos||page===1){$('#geoInfo').textContent='Localisation en cours…';myPos=await getPos();$('#geoInfo').textContent=`Position : ${myPos.latitude.toFixed(4)}, ${myPos.longitude.toFixed(4)}`}
+ const q=o.q!==undefined?o.q:$('#fTxt').value.trim();if(q)p.set('q',q);
+ if(zone==='geo'){if(!myPos||(pg===1&&!o.keepPos)){$('#geoInfo').textContent='Localisation en cours…';myPos=await getPos();$('#geoInfo').textContent=`Position : ${myPos.latitude.toFixed(4)}, ${myPos.longitude.toFixed(4)}`}
   p.set('lat',myPos.latitude);p.set('long',myPos.longitude);p.set('radius',$('#fRad').value);p.delete('q');p.delete('etat_administratif');return API+'/near_point?'+p}
  if(zone==='dep'){const d=$('#fDep').value.split(/[,\s;]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);if(!d.length)throw new Error('Indiquez au moins un département');p.set('departement',d.join(','))}
  if(zone==='cp'){const c=await cpList($('#fCp').value);lastCps=c;if(!c.length)throw new Error('Aucun code postal reconnu');p.set('code_postal',c.join(','))}
@@ -299,11 +304,44 @@ async function search(reset){if(reset){page=1;results=[]}
 const PK='crmp_search';
 try{const s=JSON.parse(localStorage.getItem(PK)||'null');if(s){$('#fDep').value=s.dep||'';$('#fCp').value=s.cp||'';$('#fEff').value=s.eff||'';$('#fRad').value=s.rad||20;$('#radV').textContent=$('#fRad').value;if(s.naf&&s.naf.length)sel=new Set(s.naf);presets()}}catch(e){}
 const keepSearch=()=>{try{localStorage.setItem(PK,JSON.stringify({dep:$('#fDep').value,cp:$('#fCp').value,eff:$('#fEff').value,rad:$('#fRad').value,naf:[...sel]}))}catch(e){}};
-$('#go').onclick=()=>{keepSearch();search(true)};$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;$('#fComp').onchange=renderResults;
+$('#go').onclick=()=>{keepSearch();mode==='wide'?searchWide():search(true)};
+let mode='naf';
+$$('#modeSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('#modeSeg button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#wideInfo').hidden=mode!=='wide';$('#go').textContent=mode==='wide'?'Recherche élargie':'Rechercher'});
+const WIDE_NAF=['47.52A','47.52B','47.53Z','46.73A','46.73B','46.74A','46.75Z','46.69B','46.90Z','47.59B','47.19B','47.78C','43.34Z','45.20A'];
+const WIDE_KW=['peinture','droguerie','couleurs','decoration','revetements'];
+const OSMK={paint:'Magasin de peinture',doityourself:'Bricolage',hardware:'Quincaillerie',trade:'Négoce matériaux',interior_decoration:'Décoration',painter:'Artisan peintre'};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function sirene(o){const r=await fetch(await buildQuery(o));if(r.status===429){await sleep(1200);return sirene(o)}if(!r.ok)throw new Error('Erreur du service ('+r.status+')');return r.json()}
+async function osmQuery(){let loc;
+ if(zone==='dep'){const d=lst($('#fDep').value);if(!d.length)throw new Error('Indiquez au moins un département');loc=`area["ref:INSEE"~"^(${d.map(x=>x.replace(/[^0-9AB]/g,'')).join('|')})$"]["admin_level"="6"]->.z;`;return osmRun(loc,'(area.z)')}
+ if(zone==='geo'){if(!myPos)myPos=await getPos();return osmRun('',`(around:${$('#fRad').value*1000},${myPos.latitude},${myPos.longitude})`)}
+ const cps=lastCps.length?lastCps:await cpList($('#fCp').value);const cs=[];for(const c of cps.slice(0,15)){try{const j=await (await fetch('https://geo.api.gouv.fr/communes?codePostal='+c+'&fields=centre')).json();j.forEach(x=>x.centre&&cs.push(x.centre.coordinates))}catch(e){}}
+ if(!cs.length)return [];return osmRun('',cs.slice(0,25).map(([lo,la])=>`(around:7000,${la},${lo})`))}
+async function osmRun(pre,filt){const fs=Array.isArray(filt)?filt:[filt];
+ const body=`[out:json][timeout:50];${pre}(${fs.map(f=>`nwr${f}["shop"~"^(paint|doityourself|hardware|trade|interior_decoration)$"];nwr${f}["craft"="painter"];`).join('')});out center tags 600;`;
+ const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(body),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+ if(!r.ok)throw new Error('OpenStreetMap indisponible ('+r.status+')');const j=await r.json();
+ return (j.elements||[]).map(e=>{const t=e.tags||{};const nm=t.name||t.brand;if(!nm)return null;const k=t.shop||t.craft;
+  const cp=t['addr:postcode']||'',city=t['addr:city']||'';
+  return {src:'osm',siret:'osm:'+e.type+'/'+e.id,siren:'',nom:nm,enseigne:t.brand&&t.brand!==nm?'':'',naf:'',kind:OSMK[k]||k,adresse:[[t['addr:housenumber'],t['addr:street']].filter(Boolean).join(' '),[cp,city].filter(Boolean).join(' ')].filter(Boolean).join(', '),cp,ville:city,
+   lat:e.lat||(e.center||{}).lat||null,lng:e.lon||(e.center||{}).lon||null,tel:t.phone||t['contact:phone']||'',site:t.website||t['contact:website']||'',email:t.email||t['contact:email']||'',all:[nm,t.brand,t.operator].filter(Boolean).join(' | ')}}).filter(Boolean)}
+async function searchWide(){page=1;results=[];last=null;const btn=$('#go');btn.disabled=true;const st=t=>{btn.textContent=t};const seen=new Set(),add=a=>a.forEach(x=>{const k=x.siret||norm(x.nom+x.cp);if(!seen.has(k)){seen.add(k);results.push(x)}});
+ const counts={naf:0,kw:0,osm:0};const errs=[];
+ try{if(zone==='cp')lastCps=await cpList($('#fCp').value);
+  const naf=[...new Set([...sel,...WIDE_NAF])];
+  for(let pg=1;pg<=3;pg++){st('Base officielle : activités ('+pg+'/3)…');const j=await sirene({naf,page:pg,q:'',keepPos:pg>1});const a=(j.results||[]).flatMap(flatten);counts.naf+=a.length;add(a);if(pg>=j.total_pages)break;await sleep(250)}
+  if(zone!=='geo')for(const kw of WIDE_KW){st('Base officielle : « '+kw+' »…');try{const j=await sirene({noNaf:true,q:kw,page:1});const a=(j.results||[]).flatMap(flatten).map(x=>Object.assign(x,{kw}));const n=results.length;add(a);counts.kw+=results.length-n}catch(e){errs.push(kw)}await sleep(250)}
+ }catch(e){errs.push(e.message)}
+ st('OpenStreetMap…');
+ try{const o=await osmQuery();const sk=new Set(results.map(x=>norm(x.enseigne||x.nom)+'|'+(x.cp||'')));const n=results.length;add(o.filter(x=>!sk.has(norm(x.nom)+'|'+(x.cp||''))));counts.osm=results.length-n}catch(e){errs.push(e.message)}
+ last={wide:true,total_results:results.length,page:1,total_pages:1,counts,errs};btn.disabled=false;btn.textContent='Recherche élargie';
+ if(!results.length&&errs.length){$('#rCount').textContent='';$('#rList').innerHTML=`<div class="empty">${esc(errs[0])}</div>`;return}
+ renderResults()}$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;$('#fComp').onchange=renderResults;
 
 const pj=p=>`https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${encodeURIComponent(p.enseigne||p.nom)}&ou=${encodeURIComponent(p.ville)}`;
 const web=p=>`https://duckduckgo.com/?q=${encodeURIComponent('!ducky '+(p.enseigne||p.nom)+' '+(p.ville||''))}`;
 const siteUrl=s=>{s=String(s||'').trim();if(!s)return '';if(!/^https?:\/\//i.test(s))s='https://'+s;return /^https:\/\/[^\s]+$/i.test(s)?s:''};
+const fb=p=>`https://www.google.com/search?q=${encodeURIComponent((p.enseigne||p.nom)+' '+(p.ville||'')+' site:facebook.com')}`;
 const goo=p=>`https://www.google.com/search?q=${encodeURIComponent((p.enseigne||p.nom)+' '+(p.ville||''))}`;
 const gm=p=>p.lat?`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.nom+' '+p.adresse)}`;
 const APP={visite:'À visiter',mail:'Par e-mail',both:'Visite + e-mail'};
@@ -312,13 +350,13 @@ const stTag=a=>a?(a.statut==='client'?'<span class="tag c">Déjà client</span>'
 let nComp=0;
 function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if($('#fComp').checked&&isComp(p)){nComp++;return false}return true});
  if($('#fNew').checked)list=list.filter(p=>!accOf(p,m));
- $('#rCount').textContent=last?`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`:'';
+ $('#rCount').textContent=!last?'':last.wide?`Recherche élargie : ${list.length} affichés (activités ${last.counts.naf} · mots-clés +${last.counts.kw} · OpenStreetMap +${last.counts.osm})${last.errs.length?' · source indisponible : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`;
  $('#rList').innerHTML=list.length?list.map(p=>{const a=accOf(p,m),i=results.indexOf(p);return `<div class="card${a&&a.statut==='client'?' isc':''}${a&&a.star?' isst':''}"><h4>${esc(p.enseigne||p.nom)}</h4>
-  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)}<br><span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}</div>
+  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}`}</div>
   ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
   <div class="acts">${a?`<button class="btn s" data-open="${a.id}">Ouvrir la fiche</button>${a.star?'':`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button>`}`
    :`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button><button class="btn s" data-cli="${i}">Déjà client</button><button class="btn s" data-add="${i}">+ Portefeuille</button>`}</div>
-  <div class="acts" style="margin-top:6px"><a class="btn s" href="${goo(p)}" target="_blank" rel="noopener">Google</a><a class="btn s" href="${web(p)}" target="_blank" rel="noopener">Site web</a><a class="btn s" href="${gm(p)}" target="_blank" rel="noopener">Itinéraire</a><a class="btn s" href="${pj(p)}" target="_blank" rel="noopener">Téléphone</a><a class="btn s" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${esc(p.siren)}" target="_blank" rel="noopener">Fiche</a>${a?'':`<button class="btn s d" data-ex="${i}">Exclure (concurrent)</button>`}</div></div>`}).join(''):'<div class="empty">Aucun résultat pour ces critères.</div>';
+  <div class="acts" style="margin-top:6px"><a class="btn s" href="${goo(p)}" target="_blank" rel="noopener">Google</a>${siteUrl(p.site)?`<a class="btn s" href="${esc(siteUrl(p.site))}" target="_blank" rel="noopener">Ouvrir le site</a>`:`<a class="btn s" href="${web(p)}" target="_blank" rel="noopener">Site web</a>`}<a class="btn s" href="${fb(p)}" target="_blank" rel="noopener">Facebook</a><a class="btn s" href="${gm(p)}" target="_blank" rel="noopener">Itinéraire</a><a class="btn s" href="${pj(p)}" target="_blank" rel="noopener">Téléphone</a>${p.siren?`<a class="btn s" href="https://annuaire-entreprises.data.gouv.fr/entreprise/${esc(p.siren)}" target="_blank" rel="noopener">Fiche</a>`:''}${a?'':`<button class="btn s d" data-ex="${i}">Exclure (concurrent)</button>`}</div></div>`}).join(''):'<div class="empty">Aucun résultat pour ces critères.</div>';
  $$('[data-add]').forEach(b=>b.onclick=()=>{addFromResult(results[+b.dataset.add]);renderResults()});
  $$('[data-cli]').forEach(b=>b.onclick=()=>{addFromResult(results[+b.dataset.cli],{statut:'client'});renderResults()});
  $$('[data-star]').forEach(b=>b.onclick=()=>{starResult(results[+b.dataset.star],b.dataset.ap);renderResults()});
@@ -329,8 +367,8 @@ function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if(
   const nm=(p.enseigne||p.nom||'').trim();
   w.append(lab,mk('Tout ce qui contient « '+nm.slice(0,40)+' »',()=>excludeWord(nm)),mk('Seulement cette entreprise (SIREN)',()=>{excludeResult(p);renderResults()}),mk('Annuler',()=>w.remove()));
   w.lastChild.className='btn s';b.parentNode.after(w);b.remove()});
- $('#more').hidden=!last||last.page>=last.total_pages;$('#csvR').hidden=!results.length;drawMap(list)}
-function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,contact:p.dirigeant,tel:'',email:'',statut:'prospect',rep:repFor(p.cp)||S.me,notes:'',created:today()},extra||{});
+ $('#more').hidden=!last||last.wide||last.page>=last.total_pages;$('#csvR').hidden=!results.length;drawMap(list)}
+function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,contact:p.dirigeant||'',tel:p.tel||'',email:p.email||'',site:p.site||'',src:p.src||'sirene',statut:'prospect',rep:repFor(p.cp)||S.me,notes:'',created:today()},extra||{});
  S.accounts.push(a);save();toast((a.statut==='client'?'Marqué « Déjà client »':a.star?'★ '+APP[a.approche]:'Ajouté')+' · attribué à '+a.rep);return a}
 function starResult(p,ap){const a=accOf(p,byKey());if(a){a.star=true;a.approche=ap;save();toast('★ '+APP[ap])}else addFromResult(p,{star:true,approche:ap})}
 function excludeWord(w){w=w.trim();if(!w)return;if(!S.excl.some(x=>norm(x)===norm(w)))S.excl.push(w);save();toast('« '+w+' » exclu partout en France');renderSettings();renderResults()}
@@ -354,7 +392,7 @@ function drawMap(list){if(!window.L)return;if(!map){map=L.map('map').setView([46
 
 function csv(rows){return '﻿'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n')}
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.append(a);a.click();a.remove()}
-$('#csvR').onclick=()=>dl('prospects-'+today()+'.csv',csv([['SIREN','SIRET','Nom','Enseigne','NAF','Activité','Adresse','CP','Ville','Effectif','Dirigeant']].concat(results.map(p=>[p.siren,p.siret,p.nom,p.enseigne,p.naf,NAFL[p.naf]||'',p.adresse,p.cp,p.ville,EFF[p.effectif]||'',p.dirigeant]))),'text/csv');
+$('#csvR').onclick=()=>dl('prospects-'+today()+'.csv',csv([['Source','SIREN','SIRET','Nom','Enseigne','NAF','Activité','Adresse','CP','Ville','Effectif','Dirigeant','Téléphone','Site']].concat(results.filter(p=>!isComp(p)).map(p=>[p.src==='osm'?'OpenStreetMap':'Sirene',p.siren,p.src==='osm'?'':p.siret,p.nom,p.enseigne,p.naf,p.src==='osm'?p.kind:NAFL[p.naf]||'',p.adresse,p.cp,p.ville,EFF[p.effectif]||'',p.dirigeant,p.tel,p.site]))),'text/csv');
 
 /* ---------- portefeuille ---------- */
 $('#cSt').innerHTML+=STAT.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
