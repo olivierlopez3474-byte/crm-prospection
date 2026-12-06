@@ -94,7 +94,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.2</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.3</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -123,7 +123,10 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
     </div>
   </div>
   <div class="res">
-    <div><div class="count" id="rCount"></div><div id="rList"><div class="empty">Choisissez une zone et une ou plusieurs activités, puis lancez la recherche.</div></div>
+    <div><div class="filters" id="rFil" hidden><input id="rQ" type="search" placeholder="Filtrer les résultats : nom, ville, activité…" aria-label="Filtrer les résultats">
+      <select id="rSrc" aria-label="Source"><option value="">Toutes sources</option><option value="sirene">Base officielle</option><option value="osm">OpenStreetMap</option></select>
+      <select id="rSt" aria-label="Situation"><option value="">Tous</option><option value="new">Nouveaux (hors portefeuille)</option><option value="star">★ Étoilés</option><option value="client">Déjà clients</option><option value="own">En portefeuille</option></select></div>
+      <div class="count" id="rCount"></div><div id="rList"><div class="empty">Choisissez une zone et une ou plusieurs activités, puis lancez la recherche.</div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="more" hidden>Charger plus</button><button class="btn" id="csvR" hidden>Exporter en CSV</button></div></div>
     <div class="mapw"><div id="map" class="map"></div><div class="legend"><span><i style="background:#d98a1c"></i>Nouveau</span><span><i style="background:#e0b000"></i>★ Étoilé</span><span><i style="background:#0b5d63"></i>En portefeuille</span><span><i style="background:#1e8a4c"></i>Déjà client</span></div></div>
   </div>
@@ -337,7 +340,7 @@ async function searchWide(){page=1;results=[];last=null;const btn=$('#go');btn.d
  try{const o=await osmQuery();const sk=new Set(results.flatMap(x=>[nkey(x.enseigne),nkey(x.nom)]).filter(Boolean));const n=results.length;add(o.filter(x=>!sk.has(nkey(x.nom))));counts.osm=results.length-n}catch(e){errs.push(e.message)}
  last={wide:true,total_results:results.length,page:1,total_pages:1,counts,errs};btn.disabled=false;btn.textContent='Recherche élargie';
  if(!results.length&&errs.length){$('#rCount').textContent='';$('#rList').innerHTML=`<div class="empty">${esc(errs[0])}</div>`;return}
- renderResults()}$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;$('#fComp').onchange=renderResults;
+ renderResults()}$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;['#rQ','#rSrc','#rSt'].forEach(s=>$(s).oninput=renderResults);$('#fComp').onchange=renderResults;
 
 const pj=p=>`https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${encodeURIComponent(p.enseigne||p.nom)}&ou=${encodeURIComponent(p.ville)}`;
 const web=p=>`https://duckduckgo.com/?q=${encodeURIComponent('!ducky '+(p.enseigne||p.nom)+' '+(p.ville||''))}`;
@@ -351,7 +354,13 @@ const stTag=a=>a?(a.statut==='client'?'<span class="tag c">Déjà client</span>'
 let nComp=0;
 function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if($('#fComp').checked&&isComp(p)){nComp++;return false}return true});
  if($('#fNew').checked)list=list.filter(p=>!accOf(p,m));
+ const total=list.length,fq=norm($('#rQ').value.trim()),fs=$('#rSrc').value,ft=$('#rSt').value;
+ if(fq)list=list.filter(p=>fq.split(/\s+/).every(w=>norm([p.nom,p.enseigne,p.all,p.adresse,p.ville,p.cp,p.naf,NAFL[p.naf],p.kind,p.dirigeant,p.kw].join(' ')).includes(w)));
+ if(fs)list=list.filter(p=>(p.src||'sirene')===fs);
+ if(ft)list=list.filter(p=>{const a=accOf(p,m);return ft==='new'?!a:ft==='star'?a&&a.star:ft==='client'?a&&a.statut==='client':!!a});
+ const filt=list.length<total?` · filtre : ${list.length} sur ${total}`:'';$('#rFil').hidden=!results.length;
  $('#rCount').textContent=!last?'':last.wide?`Recherche élargie : ${list.length} affichés (activités ${last.counts.naf} · mots-clés +${last.counts.kw} · OpenStreetMap +${last.counts.osm})${last.errs.length?' · source indisponible : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`;
+ if(last&&filt)$('#rCount').textContent+=filt;
  $('#rList').innerHTML=list.length?list.map(p=>{const a=accOf(p,m),i=results.indexOf(p);return `<div class="card${a&&a.statut==='client'?' isc':''}${a&&a.star?' isst':''}"><h4>${esc(p.enseigne||p.nom)}</h4>
   ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}`}</div>
   ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
