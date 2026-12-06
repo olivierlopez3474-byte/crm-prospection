@@ -94,7 +94,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.1</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.2</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -310,6 +310,7 @@ $$('#modeSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('#modeSeg bu
 const WIDE_NAF=['47.52A','47.52B','47.53Z','46.73A','46.73B','46.74A','46.75Z','43.34Z'];
 const WIDE_KW=['peinture','droguerie','couleurs','decoration','revetements'];
 const OSMK={paint:'Magasin de peinture',doityourself:'Bricolage',hardware:'Quincaillerie',trade:'Négoce matériaux',interior_decoration:'Décoration',painter:'Artisan peintre'};
+const nkey=s=>norm(s).replace(/\b(sarl|sas|sasu|eurl|sa|snc|ets|etablissements|societe|ste|et fils|fils)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function sirene(o){const r=await fetch(await buildQuery(o));if(r.status===429){await sleep(1200);return sirene(o)}if(!r.ok)throw new Error('Erreur du service ('+r.status+')');return r.json()}
 async function osmQuery(){let loc;
@@ -318,13 +319,13 @@ async function osmQuery(){let loc;
  const cps=lastCps.length?lastCps:await cpList($('#fCp').value);const cs=[];for(const c of cps.slice(0,15)){try{const j=await (await fetch('https://geo.api.gouv.fr/communes?codePostal='+c+'&fields=centre')).json();j.forEach(x=>x.centre&&cs.push(x.centre.coordinates))}catch(e){}}
  if(!cs.length)return [];return osmRun('',cs.slice(0,25).map(([lo,la])=>`(around:7000,${la},${lo})`))}
 async function osmRun(pre,filt){const fs=Array.isArray(filt)?filt:[filt];
- const body=`[out:json][timeout:50];${pre}(${fs.map(f=>`nwr${f}["shop"~"^(paint|doityourself|hardware|trade|interior_decoration)$"];nwr${f}["craft"="painter"];`).join('')});out center tags 600;`;
+ const body=`[out:json][timeout:50];${pre}(${fs.map(f=>`nwr${f}["shop"~"^(paint|doityourself|hardware|trade|interior_decoration)$"];nwr${f}["craft"="painter"];`).join('')});out center meta 600;`;
  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(body),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
  if(!r.ok)throw new Error('OpenStreetMap indisponible ('+r.status+')');const j=await r.json();
  return (j.elements||[]).map(e=>{const t=e.tags||{};const nm=t.name||t.brand;if(!nm)return null;const k=t.shop||t.craft;
   const cp=t['addr:postcode']||'',city=t['addr:city']||'';
   return {src:'osm',siret:'osm:'+e.type+'/'+e.id,siren:'',nom:nm,enseigne:t.brand&&t.brand!==nm?'':'',naf:'',kind:OSMK[k]||k,adresse:[[t['addr:housenumber'],t['addr:street']].filter(Boolean).join(' '),[cp,city].filter(Boolean).join(' ')].filter(Boolean).join(', '),cp,ville:city,
-   lat:e.lat||(e.center||{}).lat||null,lng:e.lon||(e.center||{}).lon||null,tel:t.phone||t['contact:phone']||'',site:t.website||t['contact:website']||'',email:t.email||t['contact:email']||'',all:[nm,t.brand,t.operator].filter(Boolean).join(' | ')}}).filter(Boolean)}
+   yr:(e.timestamp||'').slice(0,4),lat:e.lat||(e.center||{}).lat||null,lng:e.lon||(e.center||{}).lon||null,tel:t.phone||t['contact:phone']||'',site:t.website||t['contact:website']||'',email:t.email||t['contact:email']||'',all:[nm,t.brand,t.operator].filter(Boolean).join(' | ')}}).filter(Boolean)}
 async function searchWide(){page=1;results=[];last=null;const btn=$('#go');btn.disabled=true;const st=t=>{btn.textContent=t};const seen=new Set(),add=a=>a.forEach(x=>{const k=x.siret||norm(x.nom+x.cp);if(!seen.has(k)){seen.add(k);results.push(x)}});
  const counts={naf:0,kw:0,osm:0};const errs=[];
  try{if(zone==='cp')lastCps=await cpList($('#fCp').value);
@@ -333,7 +334,7 @@ async function searchWide(){page=1;results=[];last=null;const btn=$('#go');btn.d
   if(zone!=='geo')for(const kw of WIDE_KW){st('Base officielle : « '+kw+' »…');try{const j=await sirene({noNaf:true,q:kw,page:1});const a=(j.results||[]).flatMap(flatten).map(x=>Object.assign(x,{kw}));const n=results.length;add(a);counts.kw+=results.length-n}catch(e){errs.push(kw)}await sleep(250)}
  }catch(e){errs.push(e.message)}
  st('OpenStreetMap…');
- try{const o=await osmQuery();const sk=new Set(results.map(x=>norm(x.enseigne||x.nom)+'|'+(x.cp||'')));const n=results.length;add(o.filter(x=>!sk.has(norm(x.nom)+'|'+(x.cp||''))));counts.osm=results.length-n}catch(e){errs.push(e.message)}
+ try{const o=await osmQuery();const sk=new Set(results.flatMap(x=>[nkey(x.enseigne),nkey(x.nom)]).filter(Boolean));const n=results.length;add(o.filter(x=>!sk.has(nkey(x.nom))));counts.osm=results.length-n}catch(e){errs.push(e.message)}
  last={wide:true,total_results:results.length,page:1,total_pages:1,counts,errs};btn.disabled=false;btn.textContent='Recherche élargie';
  if(!results.length&&errs.length){$('#rCount').textContent='';$('#rList').innerHTML=`<div class="empty">${esc(errs[0])}</div>`;return}
  renderResults()}$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;$('#fComp').onchange=renderResults;
@@ -352,7 +353,7 @@ function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if(
  if($('#fNew').checked)list=list.filter(p=>!accOf(p,m));
  $('#rCount').textContent=!last?'':last.wide?`Recherche élargie : ${list.length} affichés (activités ${last.counts.naf} · mots-clés +${last.counts.kw} · OpenStreetMap +${last.counts.osm})${last.errs.length?' · source indisponible : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`;
  $('#rList').innerHTML=list.length?list.map(p=>{const a=accOf(p,m),i=results.indexOf(p);return `<div class="card${a&&a.statut==='client'?' isc':''}${a&&a.star?' isst':''}"><h4>${esc(p.enseigne||p.nom)}</h4>
-  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}`}</div>
+  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}`}</div>
   ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
   <div class="acts">${a?`<button class="btn s" data-open="${a.id}">Ouvrir la fiche</button>${a.star?'':`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button>`}`
    :`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button><button class="btn s" data-cli="${i}">Déjà client</button><button class="btn s" data-add="${i}">+ Portefeuille</button>`}</div>
