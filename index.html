@@ -96,7 +96,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.7</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.8</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -115,6 +115,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
       <div id="z-cp" hidden><label for="fCp">Codes postaux ou communes</label><input id="fCp" placeholder="39600, Dole, Lons-le-Saunier"></div>
       <div id="z-geo" hidden><label for="fRad">Rayon autour de ma position : <span id="radV">20</span> km</label><input id="fRad" type="range" min="1" max="50" value="20" style="padding:0"><div class="note" id="geoInfo">Position demandée au lancement de la recherche.</div></div>
       <div><label for="fEff">Taille de l'entreprise</label><select id="fEff"><option value="">Toutes tailles</option><option value="01,02,03,11,12,21,22,31,32,41,42,51,52,53">1 salarié et plus</option><option value="11,12,21,22,31,32,41,42,51,52,53">10 salariés et plus</option><option value="21,22,31,32,41,42,51,52,53">50 salariés et plus</option></select></div>
+      <div><label for="fType">Type d'entreprise</label><select id="fType"><option value="">Tous</option><option value="soc">Sociétés uniquement</option><option value="ei">Entrepreneurs individuels (dont micro / auto-entrepreneurs)</option></select></div>
       <div><label for="fTxt">Mots-clés (facultatif, séparés par des virgules)</label><input id="fTxt" placeholder="ex. pneu, mécanique, carrosserie"><div class="note">Chaque mot est cherché séparément et les résultats sont regroupés. En recherche élargie, ils s'ajoutent aux mots-clés du profil.</div></div>
     </div>
     <label>Activités (codes NAF / APE)</label>
@@ -288,6 +289,7 @@ function getPos(){return new Promise((ok,ko)=>{if(!navigator.geolocation)return 
 async function buildQuery(o){o=o||{};const pg=o.page||page,naf=o.naf||[...sel];const p=new URLSearchParams({per_page:25,page:pg,etat_administratif:'A'});
  if(!o.noNaf){if(!naf.length)throw new Error('Choisissez au moins une activité');p.set('activite_principale',naf.join(','))}
  if($('#fEff').value)p.set('tranche_effectif_salarie',$('#fEff').value);
+ if($('#fType').value)p.set('est_entrepreneur_individuel',$('#fType').value==='ei'?'true':'false');
  const q=o.q!==undefined?o.q:(csvl($('#fTxt').value)[0]||'');if(q)p.set('q',q);
  if(zone==='geo'){if(!myPos||(pg===1&&!o.keepPos)){$('#geoInfo').textContent='Localisation en cours…';myPos=await getPos();$('#geoInfo').textContent=`Position : ${myPos.latitude.toFixed(4)}, ${myPos.longitude.toFixed(4)}`}
   p.set('lat',myPos.latitude);p.set('long',myPos.longitude);p.set('radius',$('#fRad').value);p.delete('q');p.delete('etat_administratif');return API+'/near_point?'+p}
@@ -303,7 +305,7 @@ function flatten(r){const deps=$('#fDep').value.split(/[,\s;]+/).map(x=>x.trim()
  const cand=(r.matching_etablissements||[]).concat(r.siege?[Object.assign({est_siege:true},r.siege)]:[]);
  const seen=new Set();let ets=cand.filter(e=>e.etat_administratif!=='F'&&zoneOk(e)&&!seen.has(e.siret)&&seen.add(e.siret));
  const dir=(r.dirigeants||[]).find(d=>d.type_dirigeant==='personne physique'||d.nom);
- return ets.slice(0,5).map(e=>({siren:r.siren,siret:e.siret,nom:r.nom_complet||r.nom_raison_sociale,enseigne:(e.liste_enseignes||[])[0]||'',all:[r.nom_complet,r.nom_raison_sociale,r.sigle,e.nom_commercial,...(e.liste_enseignes||[]),...((r.siege||{}).liste_enseignes||[])].filter(Boolean).join(' | '),naf:e.activite_principale||r.activite_principale,adresse:e.adresse||'',cp:cpOf(e),ville:e.libelle_commune||'',lat:+e.latitude||null,lng:+e.longitude||null,effectif:r.tranche_effectif_salarie,creation:r.date_creation,ecreation:e.date_creation||'',siege:!!e.est_siege,
+ return ets.slice(0,5).map(e=>({siren:r.siren,siret:e.siret,nom:r.nom_complet||r.nom_raison_sociale,enseigne:(e.liste_enseignes||[])[0]||'',all:[r.nom_complet,r.nom_raison_sociale,r.sigle,e.nom_commercial,...(e.liste_enseignes||[]),...((r.siege||{}).liste_enseignes||[])].filter(Boolean).join(' | '),naf:e.activite_principale||r.activite_principale,adresse:e.adresse||'',cp:cpOf(e),ville:e.libelle_commune||'',lat:+e.latitude||null,lng:+e.longitude||null,effectif:r.tranche_effectif_salarie,ei:r.nature_juridique==='1000'||!!(r.complements||{}).est_entrepreneur_individuel,creation:r.date_creation,ecreation:e.date_creation||'',siege:!!e.est_siege,
   dirigeant:dir?(dir.prenoms?dir.prenoms.split(' ')[0]+' ':'')+(dir.nom||dir.denomination||'')+(dir.qualite?' ('+dir.qualite+')':''):''}))}
 
 const terms=()=>csvl($('#fTxt').value);
@@ -319,8 +321,8 @@ async function search(reset){if(reset&&terms().length>1)return searchMulti();if(
  catch(e){$('#rCount').textContent='';if(reset)$('#rList').innerHTML=`<div class="empty">${esc(e.message)}</div>`;else toast(e.message)}
  btn.disabled=false;btn.textContent='Rechercher'}
 const PK='crmp_search';
-try{const s=JSON.parse(localStorage.getItem(PK)||'null');if(s){$('#fDep').value=s.dep||'';$('#fCp').value=s.cp||'';$('#fEff').value=s.eff||'';$('#fRad').value=s.rad||20;$('#radV').textContent=$('#fRad').value;if(s.naf&&s.naf.length)sel=new Set(s.naf);presets()}}catch(e){}
-const keepSearch=()=>{try{localStorage.setItem(PK,JSON.stringify({dep:$('#fDep').value,cp:$('#fCp').value,eff:$('#fEff').value,rad:$('#fRad').value,naf:[...sel]}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem(PK)||'null');if(s){$('#fDep').value=s.dep||'';$('#fCp').value=s.cp||'';$('#fEff').value=s.eff||'';$('#fType').value=s.type||'';$('#fRad').value=s.rad||20;$('#radV').textContent=$('#fRad').value;if(s.naf&&s.naf.length)sel=new Set(s.naf);presets()}}catch(e){}
+const keepSearch=()=>{try{localStorage.setItem(PK,JSON.stringify({dep:$('#fDep').value,cp:$('#fCp').value,eff:$('#fEff').value,type:$('#fType').value,rad:$('#fRad').value,naf:[...sel]}))}catch(e){}};
 $('#go').onclick=()=>{keepSearch();mode==='wide'?searchWide():search(true)};
 let mode='naf';
 function fillProf(){$('#profSel').innerHTML=S.profiles.map(x=>`<option value="${esc(x.id)}"${x.id===S.prof?' selected':''}>${esc(x.name)}</option>`).join('');const p=prof();
@@ -361,7 +363,7 @@ async function searchWide(){page=1;results=[];last=null;const btn=$('#go');btn.d
  try{const o=await osmQuery();const sk=new Set(results.flatMap(x=>[nkey(x.enseigne),nkey(x.nom)]).filter(Boolean));const skl=[...sk];const n=results.length;add(o.filter(x=>{const k=nkey(x.nom);return !skl.some(s=>sameName(s,k))}));counts.osm=results.length-n}catch(e){errs.push(e.message)}
  last={wide:true,total_results:results.length,page:1,total_pages:1,counts,errs};btn.disabled=false;btn.textContent='Recherche élargie';
  if(!results.length&&errs.length){$('#rCount').textContent='';$('#rList').innerHTML=`<div class="empty">${esc(errs[0])}</div>`;return}
- renderResults()}$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;['#rQ','#rSrc','#rSt'].forEach(s=>$(s).oninput=renderResults);$('#fComp').onchange=renderResults;
+ renderResults()}$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;['#rQ','#rSrc','#rSt'].forEach(s=>$(s).oninput=renderResults);$('#fComp').onchange=renderResults;$('#fType').onchange=()=>{if(results.length)renderResults()};
 
 const pj=p=>`https://www.pagesjaunes.fr/annuaire/chercherlespros?quoiqui=${encodeURIComponent(p.enseigne||p.nom)}&ou=${encodeURIComponent(p.ville)}`;
 const web=p=>`https://duckduckgo.com/?q=${encodeURIComponent('!ducky '+(p.enseigne||p.nom)+' '+(p.ville||''))}`;
@@ -373,7 +375,7 @@ const APP={visite:'À visiter',mail:'Par e-mail',both:'Visite + e-mail'};
 const stars=a=>a&&a.star?`<span class="tag a">★ ${esc(APP[a.approche]||'Prioritaire')}</span>`:'';
 const stTag=a=>a?(a.statut==='client'?'<span class="tag c">Déjà client</span>':tag(a.statut)):'';
 let nComp=0;
-function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{if(x.siren)perSiren[x.siren]=(perSiren[x.siren]||0)+1});nComp=0;let nHid=0;let list=results.filter(p=>{if($('#fComp').checked&&isComp(p)){nComp++;return false}if(S.hide.some(x=>x.siret===p.siret)){nHid++;return false}return true});
+function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{if(x.siren)perSiren[x.siren]=(perSiren[x.siren]||0)+1});nComp=0;let nHid=0;let list=results.filter(p=>{if($('#fComp').checked&&isComp(p)){nComp++;return false}if(S.hide.some(x=>x.siret===p.siret)){nHid++;return false}const ty=$('#fType').value;if(ty&&(p.src==='osm'||(ty==='ei')!==!!p.ei))return false;return true});
  if($('#fNew').checked)list=list.filter(p=>!accOf(p,m));
  const total=list.length,fq=norm($('#rQ').value.trim()),fs=$('#rSrc').value,ft=$('#rSt').value;
  if(fq)list=list.filter(p=>{const t=norm([p.nom,p.enseigne,p.all,p.adresse,p.ville,p.cp,p.naf,NAFL[p.naf],p.kind,p.dirigeant,p.kw].join(' '));return fq.split(',').map(s=>s.trim()).filter(Boolean).some(g=>g.split(/\s+/).every(w=>t.includes(w)))});
@@ -383,7 +385,7 @@ function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{i
  $('#rCount').textContent=!last?'':last.multi?`Mots-clés ${terms().join(' · ')} : ${list.length} établissements affichés${last.errs.length?' · erreur : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:last.wide?`Recherche élargie : ${list.length} affichés (activités ${last.counts.naf} · mots-clés +${last.counts.kw} · OpenStreetMap +${last.counts.osm})${last.errs.length?' · source indisponible : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`;
  if(last&&filt)$('#rCount').textContent+=filt;if(last&&nHid)$('#rCount').textContent+=` · ${nHid} adresse(s) masquée(s)`;
  $('#rList').innerHTML=list.length?list.map(p=>{const a=accOf(p,m),i=results.indexOf(p);return `<div class="card${a&&a.statut==='client'?' isc':''}${a&&a.star?' isst':''}"><h4>${esc(p.enseigne||p.nom)}</h4>
-  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}${perSiren[p.siren]>1?`<br><span class="tag a">${perSiren[p.siren]} établissements actifs de la même entreprise</span> ${p.siege?'siège · ':''}${p.ecreation?'ouvert en '+esc(p.ecreation.slice(0,4)):''}`:''}`}</div>
+  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.ei?' · <span class="tag g">Entrepreneur individuel</span>':''}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}${perSiren[p.siren]>1?`<br><span class="tag a">${perSiren[p.siren]} établissements actifs de la même entreprise</span> ${p.siege?'siège · ':''}${p.ecreation?'ouvert en '+esc(p.ecreation.slice(0,4)):''}`:''}`}</div>
   ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
   <div class="acts">${a?`<button class="btn s" data-open="${a.id}">Ouvrir la fiche</button>${a.star?'':`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button>`}`
    :`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button><button class="btn s" data-cli="${i}">Déjà client</button><button class="btn s" data-add="${i}">+ Portefeuille</button>`}</div>
