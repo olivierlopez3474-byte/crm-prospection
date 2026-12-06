@@ -96,7 +96,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.5</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.6</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -303,7 +303,7 @@ function flatten(r){const deps=$('#fDep').value.split(/[,\s;]+/).map(x=>x.trim()
  const cand=(r.matching_etablissements||[]).concat(r.siege?[Object.assign({est_siege:true},r.siege)]:[]);
  const seen=new Set();let ets=cand.filter(e=>e.etat_administratif!=='F'&&zoneOk(e)&&!seen.has(e.siret)&&seen.add(e.siret));
  const dir=(r.dirigeants||[]).find(d=>d.type_dirigeant==='personne physique'||d.nom);
- return ets.slice(0,5).map(e=>({siren:r.siren,siret:e.siret,nom:r.nom_complet||r.nom_raison_sociale,enseigne:(e.liste_enseignes||[])[0]||'',all:[r.nom_complet,r.nom_raison_sociale,r.sigle,e.nom_commercial,...(e.liste_enseignes||[]),...((r.siege||{}).liste_enseignes||[])].filter(Boolean).join(' | '),naf:e.activite_principale||r.activite_principale,adresse:e.adresse||'',cp:cpOf(e),ville:e.libelle_commune||'',lat:+e.latitude||null,lng:+e.longitude||null,effectif:r.tranche_effectif_salarie,creation:r.date_creation,siege:!!e.est_siege,
+ return ets.slice(0,5).map(e=>({siren:r.siren,siret:e.siret,nom:r.nom_complet||r.nom_raison_sociale,enseigne:(e.liste_enseignes||[])[0]||'',all:[r.nom_complet,r.nom_raison_sociale,r.sigle,e.nom_commercial,...(e.liste_enseignes||[]),...((r.siege||{}).liste_enseignes||[])].filter(Boolean).join(' | '),naf:e.activite_principale||r.activite_principale,adresse:e.adresse||'',cp:cpOf(e),ville:e.libelle_commune||'',lat:+e.latitude||null,lng:+e.longitude||null,effectif:r.tranche_effectif_salarie,creation:r.date_creation,ecreation:e.date_creation||'',siege:!!e.est_siege,
   dirigeant:dir?(dir.prenoms?dir.prenoms.split(' ')[0]+' ':'')+(dir.nom||dir.denomination||'')+(dir.qualite?' ('+dir.qualite+')':''):''}))}
 
 const terms=()=>csvl($('#fTxt').value);
@@ -332,7 +332,8 @@ const csvl=s=>String(s||'').split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
 const profNaf=()=>csvl(prof().naf).map(normNaf).filter(Boolean);
 const profOsm=()=>csvl(prof().osm).map(t=>t.split('=').map(x=>x.trim().replace(/["\\\[\]]/g,''))).filter(t=>t.length===2&&t[0]&&t[1]);
 const OSMK={paint:'Magasin de peinture',doityourself:'Bricolage',hardware:'Quincaillerie',trade:'Négoce matériaux',interior_decoration:'Décoration',painter:'Artisan peintre',tyres:'Pneus',car_repair:'Garage',car:'Concession auto',motorcycle:'Moto'};
-const nkey=s=>norm(s).replace(/\b(sarl|sas|sasu|eurl|sa|snc|ets|etablissements|societe|ste|et fils|fils)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const nkey=s=>norm(s).replace(/\b(sarl|sas|sasu|eurl|sa|snc|ets|etablissements|societe|ste|et fils|fils)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').map(w=>w.length>3?w.replace(/s$/,''):w).join(' ');
+const sameName=(a,b)=>a&&b&&(a===b||(a.length>5&&b.length>5&&(a.includes(b)||b.includes(a))));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function sirene(o){const r=await fetch(await buildQuery(o));if(r.status===429){await sleep(1200);return sirene(o)}if(!r.ok)throw new Error('Erreur du service ('+r.status+')');return r.json()}
 async function osmQuery(){let loc;
@@ -357,7 +358,7 @@ async function searchWide(){page=1;results=[];last=null;const btn=$('#go');btn.d
   if(zone!=='geo')for(const kw of [...new Set([...csvl(prof().kw),...terms()])]){st('Base officielle : « '+kw+' »…');try{const j=await sirene({noNaf:true,q:kw,page:1});const a=(j.results||[]).flatMap(flatten).map(x=>Object.assign(x,{kw}));const n=results.length;add(a);counts.kw+=results.length-n}catch(e){errs.push(kw)}await sleep(250)}
  }catch(e){errs.push(e.message)}
  st('OpenStreetMap…');
- try{const o=await osmQuery();const sk=new Set(results.flatMap(x=>[nkey(x.enseigne),nkey(x.nom)]).filter(Boolean));const n=results.length;add(o.filter(x=>!sk.has(nkey(x.nom))));counts.osm=results.length-n}catch(e){errs.push(e.message)}
+ try{const o=await osmQuery();const sk=new Set(results.flatMap(x=>[nkey(x.enseigne),nkey(x.nom)]).filter(Boolean));const skl=[...sk];const n=results.length;add(o.filter(x=>{const k=nkey(x.nom);return !skl.some(s=>sameName(s,k))}));counts.osm=results.length-n}catch(e){errs.push(e.message)}
  last={wide:true,total_results:results.length,page:1,total_pages:1,counts,errs};btn.disabled=false;btn.textContent='Recherche élargie';
  if(!results.length&&errs.length){$('#rCount').textContent='';$('#rList').innerHTML=`<div class="empty">${esc(errs[0])}</div>`;return}
  renderResults()}$('#more').onclick=()=>{page++;search(false)};$('#fNew').onchange=renderResults;['#rQ','#rSrc','#rSt'].forEach(s=>$(s).oninput=renderResults);$('#fComp').onchange=renderResults;
@@ -372,7 +373,7 @@ const APP={visite:'À visiter',mail:'Par e-mail',both:'Visite + e-mail'};
 const stars=a=>a&&a.star?`<span class="tag a">★ ${esc(APP[a.approche]||'Prioritaire')}</span>`:'';
 const stTag=a=>a?(a.statut==='client'?'<span class="tag c">Déjà client</span>':tag(a.statut)):'';
 let nComp=0;
-function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if($('#fComp').checked&&isComp(p)){nComp++;return false}return true});
+function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{if(x.siren)perSiren[x.siren]=(perSiren[x.siren]||0)+1});nComp=0;let list=results.filter(p=>{if($('#fComp').checked&&isComp(p)){nComp++;return false}return true});
  if($('#fNew').checked)list=list.filter(p=>!accOf(p,m));
  const total=list.length,fq=norm($('#rQ').value.trim()),fs=$('#rSrc').value,ft=$('#rSt').value;
  if(fq)list=list.filter(p=>{const t=norm([p.nom,p.enseigne,p.all,p.adresse,p.ville,p.cp,p.naf,NAFL[p.naf],p.kind,p.dirigeant,p.kw].join(' '));return fq.split(',').map(s=>s.trim()).filter(Boolean).some(g=>g.split(/\s+/).every(w=>t.includes(w)))});
@@ -382,7 +383,7 @@ function renderResults(){const m=byKey();nComp=0;let list=results.filter(p=>{if(
  $('#rCount').textContent=!last?'':last.multi?`Mots-clés ${terms().join(' · ')} : ${list.length} établissements affichés${last.errs.length?' · erreur : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:last.wide?`Recherche élargie : ${list.length} affichés (activités ${last.counts.naf} · mots-clés +${last.counts.kw} · OpenStreetMap +${last.counts.osm})${last.errs.length?' · source indisponible : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`;
  if(last&&filt)$('#rCount').textContent+=filt;
  $('#rList').innerHTML=list.length?list.map(p=>{const a=accOf(p,m),i=results.indexOf(p);return `<div class="card${a&&a.statut==='client'?' isc':''}${a&&a.star?' isst':''}"><h4>${esc(p.enseigne||p.nom)}</h4>
-  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}`}</div>
+  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}${perSiren[p.siren]>1?`<br><span class="tag a">${perSiren[p.siren]} établissements actifs de la même entreprise</span> ${p.siege?'siège · ':''}${p.ecreation?'ouvert en '+esc(p.ecreation.slice(0,4)):''}`:''}`}</div>
   ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
   <div class="acts">${a?`<button class="btn s" data-open="${a.id}">Ouvrir la fiche</button>${a.star?'':`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button>`}`
    :`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button><button class="btn s" data-cli="${i}">Déjà client</button><button class="btn s" data-add="${i}">+ Portefeuille</button>`}</div>
