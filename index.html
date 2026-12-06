@@ -93,10 +93,11 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .exbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:10px;border-radius:10px;background:light-dark(#fbeceb,#2a1715)}.exbox .muted{width:100%}
 .prof{display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1.2fr));gap:8px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}.prof label{margin-top:0}.prof textarea{min-height:104px}.prof .acts{grid-column:1/-1}
 @media(max-width:900px){.prof{grid-template-columns:1fr}}
+.fup{margin-top:12px;padding:12px;border-radius:12px;background:var(--pri2)}
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 2.0</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 2.1</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -378,7 +379,11 @@ const goo=p=>`https://www.google.com/search?q=${encodeURIComponent((p.enseigne||
 const gm=p=>p.lat?`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`:`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.nom+' '+p.adresse)}`;
 const ACT=[['visite','Visite','Visite'],['appel','Appel','Appel'],['mail','E-mail','E-mail']];
 const todoOf=a=>a.todo||(a.todo={visite:false,appel:false,mail:false,date:''});
-const todoTxt=a=>{const t=todoOf(a);return ACT.filter(x=>t[x[0]]).map(x=>x[1]).join(' · ')};
+const FUP={visite:'Revisiter',appel:'Rappeler',mail:'Renvoyer un e-mail'};
+const tDate=(a,k)=>{const t=todoOf(a);return t['d_'+k]||t.date||''};
+const tLab=(a,k)=>todoOf(a)['l_'+k]||(ACT.find(x=>x[0]===k)||[])[1];
+const tMin=a=>ACT.filter(x=>todoOf(a)[x[0]]).map(x=>tDate(a,x[0])).filter(Boolean).sort()[0]||'';
+const todoTxt=a=>{const t=todoOf(a);return ACT.filter(x=>t[x[0]]).map(x=>tLab(a,x[0])).join(' · ')};
 const stars=a=>a&&a.star?`<span class="tag a">★ Potentiel${todoTxt(a)?' · '+esc(todoTxt(a)):''}</span>`:'';
 const stTag=a=>a?(a.statut==='client'?'<span class="tag c">Déjà client</span>':tag(a.statut)):'';
 let nComp=0;
@@ -444,13 +449,13 @@ function nextOf(id){return visOf(id).find(v=>v.nextDate&&!v.done)}
 function renderAccounts(){const q=$('#cQ').value.toLowerCase(),st=$('#cSt').value,rp=$('#cRep').value,sr=$('#cStar').value;
  const list=S.accounts.filter(a=>(!st||a.statut===st)&&(!rp||a.rep===rp)&&(!sr||(sr==='pot'?a.star:sr==='none'?a.star&&!todoTxt(a):todoOf(a)[sr]))&&(!q||(a.nom+' '+a.ville+' '+(a.raison||'')).toLowerCase().includes(q))).sort((a,b)=>(b.star?1:0)-(a.star?1:0)||a.nom.localeCompare(b.nom));
  curAcc=list;$('#cSum').textContent=`${S.accounts.length} comptes · ${S.accounts.filter(a=>a.statut==='client').length} clients · ${S.accounts.filter(a=>a.statut==='prospect').length} prospects · ${S.accounts.filter(a=>a.star).length} potentiels · ${S.accounts.filter(a=>todoTxt(a)).length} avec actions`;$('#bulkN').textContent=list.length+' compte(s) affiché(s) :';
- $('#cBody').innerHTML=list.length?list.map(a=>{const lv=visOf(a.id)[0],nx=nextOf(a.id);return `<tr class="click" data-id="${a.id}"><td><b>${a.star?'<span style="color:#c99700">★</span> ':''}${esc(a.nom)}</b>${nx?'<div class="muted">Suite : '+esc(fd(nx.nextDate)+' · '+nx.next)+'</div>':''}</td><td>${esc(a.ville)}</td><td>${stTag(a)}</td><td>${esc(a.rep)}</td>${ACT.map(([k])=>`<td class="ck"><input type="checkbox" class="cb" data-tk="${k}" data-ta="${a.id}"${todoOf(a)[k]?' checked':''} aria-label="${k}"></td>`).join('')}<td><input type="date" class="dt${todoOf(a).date&&todoOf(a).date<today()&&todoTxt(a)?' late':''}" data-td="${a.id}" value="${esc(todoOf(a).date)}" aria-label="Pour le"></td><td>${lv?esc(fd(lv.date)+' · '+lv.type):'—'}</td></tr>`}).join(''):`<tr><td colspan="9"><div class="empty">Aucun compte. Ajoutez des prospects depuis la recherche, ou créez un compte.</div></td></tr>`;
+ $('#cBody').innerHTML=list.length?list.map(a=>{const lv=visOf(a.id)[0],nx=nextOf(a.id);return `<tr class="click" data-id="${a.id}"><td><b>${a.star?'<span style="color:#c99700">★</span> ':''}${esc(a.nom)}</b>${nx?'<div class="muted">Suite : '+esc(fd(nx.nextDate)+' · '+nx.next)+'</div>':''}</td><td>${esc(a.ville)}</td><td>${stTag(a)}</td><td>${esc(a.rep)}</td>${ACT.map(([k])=>`<td class="ck"><input type="checkbox" class="cb" data-tk="${k}" data-ta="${a.id}"${todoOf(a)[k]?' checked':''} aria-label="${k}"></td>`).join('')}<td><input type="date" class="dt${tMin(a)&&tMin(a)<today()?' late':''}" data-td="${a.id}" value="${esc(tMin(a)||todoOf(a).date)}" aria-label="Pour le"></td><td>${lv?esc(fd(lv.date)+' · '+lv.type):'—'}</td></tr>`}).join(''):`<tr><td colspan="9"><div class="empty">Aucun compte. Ajoutez des prospects depuis la recherche, ou créez un compte.</div></td></tr>`;
  $$('#cBody tr[data-id]').forEach(r=>r.onclick=e=>{if(e.target.closest('input'))return;openAcc(r.dataset.id)});
- $$('#cBody [data-tk]').forEach(c=>c.onchange=()=>{const a=acc(c.dataset.ta);todoOf(a)[c.dataset.tk]=c.checked;if(c.checked)a.star=true;save();renderAccounts();renderVisits()});
- $$('#cBody [data-td]').forEach(c=>c.onchange=()=>{todoOf(acc(c.dataset.td)).date=c.value;save();renderAccounts();renderVisits()})}
+ $$('#cBody [data-tk]').forEach(c=>c.onchange=()=>{const a=acc(c.dataset.ta);const t=todoOf(a),k=c.dataset.tk;t[k]=c.checked;if(!c.checked){delete t['d_'+k];delete t['l_'+k]}if(c.checked)a.star=true;save();renderAccounts();renderVisits()});
+ $$('#cBody [data-td]').forEach(c=>c.onchange=()=>{const t=todoOf(acc(c.dataset.td));t.date=c.value;ACT.forEach(([k])=>delete t['d_'+k]);save();renderAccounts();renderVisits()})}
 $$('#bulk [data-bk]').forEach(b=>b.onclick=()=>{const k=b.dataset.bk,d=$('#bkDate').value;if(!curAcc.length)return;
  if(!b.dataset.ok&&curAcc.length>1){b.dataset.ok=1;const o=b.textContent;b.textContent='Confirmer pour '+curAcc.length;setTimeout(()=>{b.textContent=o;delete b.dataset.ok},4000);return}
- curAcc.forEach(a=>{const t=todoOf(a);if(k==='clear'){t.visite=t.appel=t.mail=false}else{t[k]=true;a.star=true;if(d)t.date=d}});save();toast(k==='clear'?'Actions retirées':'Action ajoutée à '+curAcc.length+' compte(s)');renderAccounts();renderVisits()});
+ curAcc.forEach(a=>{const t=todoOf(a);if(k==='clear'){ACT.forEach(([x])=>{t[x]=false;delete t['d_'+x];delete t['l_'+x]})}else{t[k]=true;a.star=true;if(d)t['d_'+k]=d}});save();toast(k==='clear'?'Actions retirées':'Action ajoutée à '+curAcc.length+' compte(s)');renderAccounts();renderVisits()});
 
 const dlg=$('#dlg');$('#dX').onclick=()=>dlg.close();
 function openDlg(t,h){$('#dT').textContent=t;$('#dB').innerHTML=h;if(!dlg.open)dlg.showModal()}
@@ -495,22 +500,27 @@ function openVis(vid,accId,typ){const v=vid?S.visits.find(x=>x.id===vid):{date:t
  <div class="grid2"><div><label>Date</label><input type="date" name="date" value="${esc(v.date)}" required></div><div><label>Type</label><select name="type">${TYPES.map(t=>`<option${t===v.type?' selected':''}>${t}</option>`).join('')}</select></div>
  <div><label>Commercial</label><select name="rep">${S.reps.map(r=>`<option${r===v.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div><div><label>Nouveau statut du compte</label><select name="st"><option value="">Inchangé</option>${STAT.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div></div>
  <label>Compte-rendu</label><textarea name="cr" placeholder="Interlocuteur, besoins, produits présentés, volumes, concurrents…">${esc(v.cr)}</textarea>
- <div class="grid2"><div><label>Prochaine action</label><input name="next" value="${esc(v.next)}" placeholder="Relancer, envoyer devis…"></div><div><label>Pour le</label><input type="date" name="nextDate" value="${esc(v.nextDate)}"></div></div>
+ ${vid?'':`<div class="fup"><label style="margin-top:0">Suite à donner</label><div style="display:flex;flex-wrap:wrap;gap:14px">${ACT.map(([k])=>`<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:400"><input type="checkbox" class="cb" name="f_${k}"${typ&&FUP[k]&&(ACT.find(x=>x[0]===k)[2]===typ)&&false?' checked':''}> ${FUP[k]}</label>`).join('')}</div>
+ <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px"><input type="date" name="f_date" id="fDate" style="width:auto">${[['+1 sem.',7],['+2 sem.',14],['+1 mois',30],['+3 mois',91]].map(([l,n])=>`<button type="button" class="btn s" data-fd="${n}">${l}</button>`).join('')}</div></div>`}
+ <div class="grid2"><div><label>Autre suite (texte libre)</label><input name="next" value="${esc(v.next)}" placeholder="Envoyer un devis, échantillons…"></div><div><label>Pour le</label><input type="date" name="nextDate" value="${esc(v.nextDate)}"></div></div>
  <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${vid?'<button type="button" class="btn d" id="vDel">Supprimer</button>':''}</div></form>`);
  $('#fv').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const st=f.st;delete f.st;
   if(vid)Object.assign(v,f);else{S.visits.filter(x=>x.accountId===f.accountId&&x.nextDate&&!x.done).forEach(x=>x.done=true);S.visits.push(Object.assign({id:uid(),created:today()},f))}
-  {const a=acc(f.accountId);const k=(ACT.find(x=>x[2]===f.type)||[])[0];if(a&&k&&!vid)todoOf(a)[k]=false;if(a&&st){if(st==='client'&&a.statut!=='client')a.wonDate=f.date;a.statut=st}}save();dlg.close();toast('Enregistré');render()};
+  const fu={};ACT.forEach(([k])=>{if(f['f_'+k])fu[k]=1;delete f['f_'+k]});const fdt=f.f_date||'';delete f.f_date;
+  {const a=acc(f.accountId);const k=(ACT.find(x=>x[2]===f.type)||[])[0];if(a&&k&&!vid){const t=todoOf(a);t[k]=false;delete t['d_'+k];delete t['l_'+k]}
+   if(a&&!vid)Object.keys(fu).forEach(x=>{const t=todoOf(a);t[x]=true;t['l_'+x]=FUP[x];if(fdt)t['d_'+x]=fdt;else delete t['d_'+x];a.star=a.star||a.statut!=='client'});if(a&&st){if(st==='client'&&a.statut!=='client')a.wonDate=f.date;a.statut=st}}save();dlg.close();toast('Enregistré');render()};
+ $$('[data-fd]').forEach(b=>b.onclick=()=>{const d=new Date($('#fv [name=date]').value?pd($('#fv [name=date]').value):new Date());d.setDate(d.getDate()+(+b.dataset.fd));$('#fDate').value=ymd(d)});
  if(vid)$('#vDel').onclick=e=>{if(e.target.dataset.ok){S.visits=S.visits.filter(x=>x.id!==vid);save();dlg.close();render()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer'}}}
 $('#newVis').onclick=()=>openVis();
 ['#vRep','#vType'].forEach(s=>$(s).oninput=renderVisits);
 function renderVisits(){const rp=$('#vRep').value,ty=$('#vType').value,t=today();
  const todo=S.visits.filter(v=>v.nextDate&&!v.done&&(!rp||v.rep===rp)).sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
- const plan=[];S.accounts.forEach(a=>{const t=todoOf(a);if(rp&&a.rep!==rp)return;ACT.forEach(([k,l,ty])=>{if(t[k])plan.push({a,k,l,ty,date:t.date||''})})});
+ const plan=[];S.accounts.forEach(a=>{const t=todoOf(a);if(rp&&a.rep!==rp)return;ACT.forEach(([k,l,ty])=>{if(t[k])plan.push({a,k,l:tLab(a,k),ty,date:tDate(a,k)})})});
  plan.sort((x,y)=>(x.date||'9999').localeCompare(y.date||'9999')||x.a.nom.localeCompare(y.a.nom));
  const planH=plan.map(x=>`<div class="card todo${x.date&&x.date<t?' late':''}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><span class="tag">${esc(x.l)}</span> <b>${esc(x.a.nom)}</b> <span class="muted">${esc(x.a.ville)}</span><div class="muted">${x.date?(x.date<t?'En retard · ':'')+esc(fd(x.date)):'Sans date'} · ${esc(x.a.rep)}${x.k==='mail'&&x.a.email?' · '+esc(x.a.email):''}${x.k==='appel'&&x.a.tel?' · '+esc(x.a.tel):''}</div></div><div class="acts"><button class="btn s p" data-pv="${x.a.id}" data-pt="${esc(x.ty)}">Saisir le compte-rendu</button><button class="btn s" data-po="${x.a.id}">Fiche</button><button class="btn s" data-px="${x.a.id}" data-pk="${x.k}">Retirer</button></div></div></div>`).join('');
  $('#todo').innerHTML=(planH?'<p class="muted" style="margin:0 0 8px">Actions planifiées ('+plan.length+')</p>'+planH:'')+(todo.length?'<p class="muted" style="margin:14px 0 8px">Relances après visite ('+todo.length+')</p>':'')+(todo.length?todo.map(v=>{const a=acc(v.accountId);return `<div class="card todo${v.nextDate<t?' late':''}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(v.next||'Relance')}</b> — ${esc(a?a.nom:'?')}<div class="muted">${v.nextDate<t?'En retard · ':''}${esc(fd(v.nextDate))} · ${esc(v.rep)}</div></div><div class="acts"><button class="btn s p" data-nv="${v.accountId}">Saisir la suite</button><button class="btn s" data-done="${v.id}">Fait</button></div></div></div>`}).join(''):'')+(!plan.length&&!todo.length?'<div class="empty">Rien à faire. Cochez Visite, Appel ou E-mail sur vos prospects potentiels dans le Portefeuille.</div>':'');
  $$('[data-pv]').forEach(b=>b.onclick=()=>openVis(null,b.dataset.pv,b.dataset.pt));$$('[data-po]').forEach(b=>b.onclick=()=>openAcc(b.dataset.po));
- $$('[data-px]').forEach(b=>b.onclick=()=>{todoOf(acc(b.dataset.px))[b.dataset.pk]=false;save();render()});
+ $$('[data-px]').forEach(b=>b.onclick=()=>{const t=todoOf(acc(b.dataset.px)),k=b.dataset.pk;t[k]=false;delete t['d_'+k];delete t['l_'+k];save();render()});
  const list=S.visits.filter(v=>(!rp||v.rep===rp)&&(!ty||v.type===ty)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,200);
  $('#vList').innerHTML=list.length?list.map(v=>{const a=acc(v.accountId);return `<li data-v="${v.id}" style="cursor:pointer"><div class="d">${esc(fd(v.date))}<small>${esc(v.type)}</small></div><div><b>${esc(a?a.nom:'?')}</b> ${a?tag(a.statut):''}<div>${esc(v.cr)}</div><div class="muted">${esc(v.rep)}${v.next?' · Suite : '+esc(v.next):''}</div></div></li>`}).join(''):'<li><span class="muted">Aucune visite saisie.</span></li>';
  $$('[data-nv]').forEach(b=>b.onclick=()=>openVis(null,b.dataset.nv));$$('[data-done]').forEach(b=>b.onclick=()=>{const v=S.visits.find(x=>x.id===b.dataset.done);v.done=true;save();render()});
