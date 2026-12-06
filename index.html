@@ -96,7 +96,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.8</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 1.9</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -145,7 +145,7 @@ td.n{text-align:right;white-space:nowrap}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}.stack tr{border-bottom:1px solid var(--line)}}
 </style>
 <section class="view" id="v-comptes">
-  <div class="top"><div><h2>Portefeuille</h2><div class="muted" id="cSum"></div></div><button class="btn p" id="newAcc">+ Nouveau compte</button></div>
+  <div class="top"><div><h2>Portefeuille</h2><div class="muted" id="cSum"></div></div><div class="acts"><button class="btn" id="cpMail">Copier les e-mails</button><button class="btn p" id="newAcc">+ Nouveau compte</button></div></div>
   <div class="filters"><input id="cQ" placeholder="Rechercher un nom, une ville…" aria-label="Rechercher"><select id="cSt" aria-label="Statut"><option value="">Tous statuts</option></select><select id="cRep" aria-label="Commercial"></select><select id="cStar" aria-label="Étoiles"><option value="">Étoilés ou non</option><option value="all">★ Tous les étoilés</option><option value="visite">★ À visiter</option><option value="mail">★ Par e-mail</option></select></div>
   <table class="stack"><thead><tr><th>Entreprise</th><th>Ville</th><th>Statut</th><th>Commercial</th><th>Dernière visite</th><th>Prochaine action</th></tr></thead><tbody id="cBody"></tbody></table>
 </section>
@@ -385,7 +385,7 @@ function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{i
  $('#rCount').textContent=!last?'':last.multi?`Mots-clés ${terms().join(' · ')} : ${list.length} établissements affichés${last.errs.length?' · erreur : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:last.wide?`Recherche élargie : ${list.length} affichés (activités ${last.counts.naf} · mots-clés +${last.counts.kw} · OpenStreetMap +${last.counts.osm})${last.errs.length?' · source indisponible : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`;
  if(last&&filt)$('#rCount').textContent+=filt;if(last&&nHid)$('#rCount').textContent+=` · ${nHid} adresse(s) masquée(s)`;
  $('#rList').innerHTML=list.length?list.map(p=>{const a=accOf(p,m),i=results.indexOf(p);return `<div class="card${a&&a.statut==='client'?' isc':''}${a&&a.star?' isst':''}"><h4>${esc(p.enseigne||p.nom)}</h4>
-  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · '+esc(p.tel):''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.ei?' · <span class="tag g">Entrepreneur individuel</span>':''}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}${perSiren[p.siren]>1?`<br><span class="tag a">${perSiren[p.siren]} établissements actifs de la même entreprise</span> ${p.siege?'siège · ':''}${p.ecreation?'ouvert en '+esc(p.ecreation.slice(0,4)):''}`:''}`}</div>
+  ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · ☎ <a href="tel:'+esc(p.tel.replace(/\s/g,''))+'">'+esc(p.tel)+'</a>':''}${p.email?' · ✉ <a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>':''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.ei?' · <span class="tag g">Entrepreneur individuel</span>':''}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}${perSiren[p.siren]>1?`<br><span class="tag a">${perSiren[p.siren]} établissements actifs de la même entreprise</span> ${p.siege?'siège · ':''}${p.ecreation?'ouvert en '+esc(p.ecreation.slice(0,4)):''}`:''}`}</div>
   ${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
   <div class="acts">${a?`<button class="btn s" data-open="${a.id}">Ouvrir la fiche</button>${a.star?'':`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button>`}`
    :`<button class="btn s" data-star="${i}" data-ap="visite">☆ À visiter</button><button class="btn s" data-star="${i}" data-ap="mail">☆ Par e-mail</button><button class="btn s" data-cli="${i}">Déjà client</button><button class="btn s" data-add="${i}">+ Portefeuille</button>`}</div>
@@ -436,7 +436,7 @@ const tag=st=>{const s=STL[st]||STL.prospect;return `<span class="tag ${s[2]}">$
 function nextOf(id){return visOf(id).find(v=>v.nextDate&&!v.done)}
 function renderAccounts(){const q=$('#cQ').value.toLowerCase(),st=$('#cSt').value,rp=$('#cRep').value,sr=$('#cStar').value;
  const list=S.accounts.filter(a=>(!st||a.statut===st)&&(!rp||a.rep===rp)&&(!sr||(a.star&&(sr==='all'||a.approche===sr||a.approche==='both')))&&(!q||(a.nom+' '+a.ville+' '+(a.raison||'')).toLowerCase().includes(q))).sort((a,b)=>(b.star?1:0)-(a.star?1:0)||a.nom.localeCompare(b.nom));
- $('#cSum').textContent=`${S.accounts.length} comptes · ${S.accounts.filter(a=>a.statut==='client').length} clients · ${S.accounts.filter(a=>a.statut==='prospect').length} prospects · ${S.accounts.filter(a=>a.star).length} étoilés`;
+ curAcc=list;$('#cSum').textContent=`${S.accounts.length} comptes · ${S.accounts.filter(a=>a.statut==='client').length} clients · ${S.accounts.filter(a=>a.statut==='prospect').length} prospects · ${S.accounts.filter(a=>a.star).length} étoilés`;
  $('#cBody').innerHTML=list.length?list.map(a=>{const lv=visOf(a.id)[0],nx=nextOf(a.id);return `<tr class="click" data-id="${a.id}"><td><b>${a.star?'<span style="color:#c99700">★</span> ':''}${esc(a.nom)}</b>${a.star?'<div class="muted">'+esc(APP[a.approche]||'')+'</div>':''}</td><td>${esc(a.ville)}</td><td>${stTag(a)}</td><td>${esc(a.rep)}</td><td>${lv?fd(lv.date):'—'}</td><td>${nx?esc(fd(nx.nextDate)+' · '+nx.next):''}</td></tr>`}).join(''):`<tr><td colspan="6"><div class="empty">Aucun compte. Ajoutez des prospects depuis la recherche, ou créez un compte.</div></td></tr>`;
  $$('#cBody tr[data-id]').forEach(r=>r.onclick=()=>openAcc(r.dataset.id))}
 
@@ -460,7 +460,19 @@ function openAcc(id){const a=id?acc(id):{id:'',nom:'',statut:'prospect',rep:S.me
  ${id?`<h3 style="margin-top:20px">Historique</h3><ul class="tl">${vs.map(v=>`<li><div class="d">${esc(fd(v.date))}<small>${esc(v.type)}</small></div><div>${esc(v.cr)||'<span class="muted">Sans compte-rendu</span>'}<div class="muted">${esc(v.rep)}${v.next?' · Suite : '+esc(v.next)+(v.nextDate?' le '+esc(fd(v.nextDate)):''):''}</div></div></li>`).join('')||'<li><span class="muted">Aucune visite</span></li>'}</ul>`:''}`);
  $('#fa').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.star=!!f.approche;if(id)Object.assign(a,f);else S.accounts.push(Object.assign({id:uid(),created:today()},f));save();dlg.close();toast('Compte enregistré');render()};
  if(id){$('#aVis').onclick=()=>openVis(null,id);$('#aDel').onclick=e=>{if(e.target.dataset.ok){S.accounts=S.accounts.filter(x=>x.id!==id);S.visits=S.visits.filter(v=>v.accountId!==id);save();dlg.close();render()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer la suppression'}}}}
+let curAcc=[];
 $('#newAcc').onclick=()=>openAcc(null);
+$('#cpMail').onclick=async()=>{const ok=curAcc.filter(a=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(a.email||'').trim())),miss=curAcc.filter(a=>!ok.includes(a));
+ const txt=[...new Set(ok.map(a=>a.email.trim().toLowerCase()))].join('; ');
+ const fl=[$('#cStar').selectedOptions[0].text,$('#cSt').selectedOptions[0].text,$('#cRep').value||'tous les commerciaux',$('#cQ').value&&'« '+$('#cQ').value+' »'].filter(Boolean).join(' · ');
+ let copied=false;if(txt)try{await navigator.clipboard.writeText(txt);copied=true}catch(e){}
+ openDlg('E-mails de la sélection',`<p class="muted">Sélection : ${esc(fl)}. Astuce : filtrez d'abord sur « ★ Par e-mail ».</p>
+ <p><b>${ok.length}</b> compte(s) avec e-mail${copied?' — <b>copiés</b>, à coller en copie cachée (Cci) de votre messagerie.':''}</p>
+ ${txt?`<textarea readonly style="min-height:110px" id="mlTxt">${esc(txt)}</textarea><div class="acts" style="margin-top:8px"><button class="btn p" id="mlCopy">Copier</button></div>`:''}
+ ${miss.length?`<h3 style="margin-top:16px">Sans e-mail (${miss.length})</h3><ul class="tl">${miss.slice(0,100).map(a=>`<li style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(a.nom)}</b><div class="muted">${esc(a.ville)}</div></div><div class="acts"><a class="btn s" href="${web(a)}" target="_blank" rel="noopener">Site web</a><button class="btn s" data-oa="${a.id}">Compléter</button></div></li>`).join('')}</ul>`:''}
+ <p class="note">Rappel : prospection B2B autorisée si l'offre concerne le métier du destinataire, avec un moyen simple de se désinscrire.</p>`);
+ const mc=$('#mlCopy');if(mc)mc.onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('E-mails copiés')}catch(e){$('#mlTxt').select();toast('Sélectionnez et copiez le texte')}};
+ $$('[data-oa]').forEach(b=>b.onclick=()=>openAcc(b.dataset.oa))};
 
 /* ---------- visites ---------- */
 function openVis(vid,accId){const v=vid?S.visits.find(x=>x.id===vid):{date:today(),type:'Visite',rep:S.me,accountId:accId||''};
