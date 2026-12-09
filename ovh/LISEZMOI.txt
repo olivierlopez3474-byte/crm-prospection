@@ -1,0 +1,19 @@
+PROSPECTION TERRAIN — installation sur l'hébergement OVH (crm.peintures-innova.fr)
+
+Contenu du dossier « crm » à déposer tel quel à la racine FTP de l'hébergement :
+  crm/index.html            l'application
+  crm/.htaccess             force le HTTPS
+  crm/api/index.php         l'API (connexions, enregistrement)
+  crm/api/.htaccess         protège le fichier de réglages
+  crm/api/config.sample.php modèle de réglages à copier en config.php
+
+1. Déposer le dossier « crm » (FileZilla en SFTP, ou ssh) à la racine de l'hébergement,
+   à côté du dossier « www ». Le multisite crm.peintures-innova.fr doit pointer sur « crm ».
+2. Dans crm/api/, copier config.sample.php en config.php puis remplir les 4 lignes
+   avec le serveur, le nom de la base, l'utilisateur et le mot de passe MySQL OVH.
+3. Ouvrir https://crm.peintures-innova.fr : la première ouverture propose de créer
+   le compte administrateur (les tables de la base se créent toutes seules).
+4. Réglages → Utilisateurs : créer l'accès de chaque commercial (e-mail + mot de passe
+   provisoire + secteur). Chaque commercial pourra changer son mot de passe dans Réglages.
+5. Reprendre les données du prototype : sur l'ancien lien (github.io), Réglages →
+   « Sauvegarde (JSON) », puis sur la nouvelle adresse, Réglages → « Restaurer ».

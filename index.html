@@ -46,6 +46,7 @@ main{padding:clamp(16px,3vw,36px);max-width:1240px;width:100%}
 @media(max-width:820px){.app{grid-template-columns:1fr}nav.side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:900;justify-content:space-around}
 nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;text-align:center;justify-content:center}main{padding-bottom:96px}}
 .view{display:none}.view.on{display:block}
+body:not(.srv) .srv-only,body:not(.srv) .srv-admin,body.srv .loc-only,body.rep .srv-admin,body.rep .adm-edit,body.rep .adm-only{display:none!important}
 .top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px;margin-bottom:16px}
 .top .who{display:none}@media(max-width:820px){.top .who{display:block;width:100%}}
 </style>
@@ -55,7 +56,7 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
   <button class="nv" data-v="prospects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Prospects</button>
   <button class="nv" data-v="comptes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>Portefeuille</button>
   <button class="nv" data-v="visites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Visites</button>
-  <button class="nv" data-v="bord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Équipe</button>
+  <button class="nv adm-only" data-v="bord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Équipe</button>
   <button class="nv" data-v="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Réglages</button>
   <div class="me">Commercial connecté<select id="meSel" aria-label="Commercial connecté"></select></div>
   <div class="swatch"><i style="background:#0b5d63"></i><i style="background:#d98a1c"></i><i style="background:#c0392b"></i><i style="background:#e8e1d3"></i><i style="background:#2b3a55"></i></div>
@@ -93,11 +94,16 @@ nav.side .logo,nav.side .swatch,nav.side .me{display:none}.nv{flex-direction:col
 .exbox{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding:10px;border-radius:10px;background:light-dark(#fbeceb,#2a1715)}.exbox .muted{width:100%}
 .prof{display:grid;grid-template-columns:minmax(0,.8fr) repeat(3,minmax(0,1.2fr));gap:8px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}.prof label{margin-top:0}.prof textarea{min-height:104px}.prof .acts{grid-column:1/-1}
 @media(max-width:900px){.prof{grid-template-columns:1fr}}
+.authbox{width:min(420px,92vw);background:var(--card);border-radius:20px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.3)}.logo2{font-weight:800;color:var(--pri);margin-bottom:14px}
+#auth{position:fixed;inset:0;z-index:3000;background:var(--pri);display:grid;place-items:center;padding:16px}#auth[hidden],#syncPill[hidden]{display:none}#authM{color:var(--bad);font-weight:600}
+#syncPill{position:fixed;top:8px;right:10px;z-index:950;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--mute)}#syncPill.err{color:var(--bad);border-color:var(--bad)}
+.urow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}.urow label{margin-top:0}.urow .acts{grid-column:1/-1}
+@media(max-width:700px){.urow{grid-template-columns:1fr 1fr}}
 .fup{margin-top:12px;padding:12px;border-radius:12px;background:var(--pri2)}
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 2.4</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 3.0</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -189,14 +195,19 @@ td.n{text-align:right;white-space:nowrap}
 <section class="view" id="v-reglages">
   <div class="top"><div><h2>Réglages</h2><div class="muted">Équipe et sauvegardes</div></div></div>
   <div class="grid2" style="gap:16px;align-items:start">
-    <div class="sbox" style="grid-column:1/-1"><h3>Commerciaux et secteurs</h3><p class="muted">Départements et codes postaux séparés par des virgules. Un code postal précis l'emporte sur un département.</p>
+    <div class="sbox srv-only" style="grid-column:1/-1"><h3>Mon compte</h3><p class="muted" id="meInfo"></p>
+      <div class="grid2"><div><label for="pwOld">Mot de passe actuel</label><input id="pwOld" type="password" autocomplete="current-password"></div><div><label for="pwNew">Nouveau mot de passe (10 caractères min.)</label><input id="pwNew" type="password" autocomplete="new-password" minlength="10"></div></div>
+      <div class="acts" style="margin-top:10px"><button class="btn" id="pwSave">Changer le mot de passe</button><button class="btn d" id="logout">Se déconnecter</button></div></div>
+    <div class="sbox srv-admin" style="grid-column:1/-1"><h3>Utilisateurs, accès et secteurs</h3><p class="muted">Chaque commercial se connecte avec son e-mail et son mot de passe, et ne voit que ses comptes. Les administrateurs voient tout. Départements et codes postaux séparés par des virgules.</p>
+      <div id="usrList"></div><h3 style="margin-top:16px">Ajouter un utilisateur</h3><div class="urow" id="usrNew"></div></div>
+    <div class="sbox loc-only" style="grid-column:1/-1"><h3>Commerciaux et secteurs</h3><p class="muted">Départements et codes postaux séparés par des virgules. Un code postal précis l'emporte sur un département.</p>
       <div id="repList"></div><div style="display:flex;gap:6px;margin-top:10px"><input id="repNew" placeholder="Prénom Nom du nouveau commercial" aria-label="Nouveau commercial"><button class="btn p" id="repAdd">Ajouter</button></div></div></div>
-    <div class="sbox"><h3>Profils de recherche élargie</h3><p class="muted">Un profil par métier ou produit. Codes NAF, mots-clés (cherchés dans les noms et enseignes) et types de commerces OpenStreetMap au format clé=valeur (ex. shop=tyres, shop=paint, craft=painter), séparés par des virgules.</p>
+    <div class="sbox adm-edit"><h3>Profils de recherche élargie</h3><p class="muted">Un profil par métier ou produit. Codes NAF, mots-clés (cherchés dans les noms et enseignes) et types de commerces OpenStreetMap au format clé=valeur (ex. shop=tyres, shop=paint, craft=painter), séparés par des virgules.</p>
       <div id="profList"></div><div class="acts" style="margin-top:10px"><button class="btn p" id="profAdd">+ Nouveau profil</button><button class="btn" id="profReset">Remettre les profils d'origine</button></div></div>
-    <div class="sbox"><h3>Marques et réseaux concurrents (détection)</h3><p class="muted">Ces noms ne masquent rien : ils servent à préremplir « Concurrence » quand on les reconnaît dans le nom, l'enseigne ou la marque d'un prospect, et à proposer des suggestions aux commerciaux. Un nom par ligne.</p><textarea id="brTxt" style="min-height:140px"></textarea><button class="btn" id="brSave" style="margin-top:8px">Enregistrer</button></div>
-    <div class="sbox"><h3>Concurrents exclus</h3><p class="muted">Un mot par ligne, comparé au nom, à la raison sociale et aux enseignes (majuscules et accents ignorés).</p><textarea id="exclTxt" placeholder="Seigneurie&#10;Tollens"></textarea><button class="btn" id="exclSave" style="margin-top:8px">Enregistrer la liste</button><div id="exclSir"></div></div>
-    <div class="sbox"><h3>Données</h3><p class="muted">Prototype : les données sont enregistrées dans ce navigateur, sur cet appareil. La version équipe les partagera entre tous les commerciaux.</p>
-      <div class="acts"><button class="btn" id="expJ">Sauvegarde (JSON)</button><button class="btn" id="expC">Portefeuille (CSV)</button><label class="btn" style="margin:0;color:inherit">Restaurer<input type="file" id="impJ" accept=".json" hidden></label><button class="btn" id="demo">Charger des exemples</button><button class="btn d" id="wipe">Tout effacer</button></div>
+    <div class="sbox adm-edit"><h3>Marques et réseaux concurrents (détection)</h3><p class="muted">Ces noms ne masquent rien : ils servent à préremplir « Concurrence » quand on les reconnaît dans le nom, l'enseigne ou la marque d'un prospect, et à proposer des suggestions aux commerciaux. Un nom par ligne.</p><textarea id="brTxt" style="min-height:140px"></textarea><button class="btn" id="brSave" style="margin-top:8px">Enregistrer</button></div>
+    <div class="sbox adm-edit"><h3>Concurrents exclus</h3><p class="muted">Un mot par ligne, comparé au nom, à la raison sociale et aux enseignes (majuscules et accents ignorés).</p><textarea id="exclTxt" placeholder="Seigneurie&#10;Tollens"></textarea><button class="btn" id="exclSave" style="margin-top:8px">Enregistrer la liste</button><div id="exclSir"></div></div>
+    <div class="sbox"><h3>Données</h3><p class="muted loc-only">Prototype : les données sont enregistrées dans ce navigateur, sur cet appareil. La version équipe les partagera entre tous les commerciaux.</p><p class="muted srv-only">Les données sont enregistrées sur le serveur de l'entreprise et partagées avec l'équipe. « Restaurer » ajoute le contenu d'une sauvegarde (par exemple celle du prototype) sans rien effacer.</p>
+      <div class="acts"><button class="btn" id="expJ">Sauvegarde (JSON)</button><button class="btn" id="expC">Portefeuille (CSV)</button><label class="btn" style="margin:0;color:inherit">Restaurer<input type="file" id="impJ" accept=".json" hidden></label><button class="btn loc-only" id="demo">Charger des exemples</button><button class="btn d loc-only" id="wipe">Tout effacer</button></div>
       <p class="note" id="setMsg"></p><p class="note" id="storeInfo"></p></div>
   </div>
 </section>
@@ -211,7 +222,12 @@ dialog::backdrop{background:rgba(10,20,22,.55)}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:2000;font-weight:600;display:none}
 </style>
 <dialog id="dlg"><div class="dh"><h3 id="dT" style="margin-top:6px"></h3><button class="x" id="dX" aria-label="Fermer">×</button></div><div class="db" id="dB"></div></dialog>
-<div class="toast" id="toast" role="status"></div><datalist id="brandList"></datalist>
+<div class="toast" id="toast" role="status"></div><div id="syncPill" hidden></div>
+<div id="auth" hidden><form id="authF" class="authbox"><div class="logo2">Prospection terrain</div><h2 id="authT">Connexion</h2><p class="muted" id="authD"></p>
+ <div id="authName" hidden><label for="aN">Votre nom</label><input id="aN" autocomplete="name"></div>
+ <label for="aE">E-mail</label><input id="aE" type="email" autocomplete="username" required>
+ <label for="aP">Mot de passe</label><input id="aP" type="password" autocomplete="current-password" required minlength="10">
+ <button class="btn p" style="width:100%;justify-content:center;margin-top:16px" id="authB">Se connecter</button><p class="note" id="authM" role="alert"></p></form></div><datalist id="brandList"></datalist>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -249,7 +265,8 @@ if(!Array.isArray(S.brands))S.brands=['Tollens','Zolpan','Seigneurie','Guittet',
 S.accounts.forEach(a=>{if(!a.todo){a.todo={visite:a.star&&(a.approche==='visite'||a.approche==='both'),appel:false,mail:a.star&&(a.approche==='mail'||a.approche==='both'),date:''}}});
 if(!Array.isArray(S.excl))S.excl=['Seigneurie','Chromologie'];if(!S.mig1){if(!S.excl.some(w=>String(w).toLowerCase().includes('chromologie')))S.excl.push('Chromologie');S.mig1=1}if(!Array.isArray(S.exclSiren))S.exclSiren=[];
 let storeOk=true;
-const save=()=>{try{localStorage.setItem('crmp_v1',JSON.stringify(S));storeOk=localStorage.getItem('crmp_v1')!==null}catch(e){storeOk=false}if(!storeOk){const b=document.getElementById('storeWarn');if(b)b.hidden=false;toast('⚠ Enregistrement impossible sur cet appareil')}};
+let SRV=null;
+const save=()=>{if(SRV){queueSync();return}try{localStorage.setItem('crmp_v1',JSON.stringify(S));storeOk=localStorage.getItem('crmp_v1')!==null}catch(e){storeOk=false}if(!storeOk){const b=document.getElementById('storeWarn');if(b)b.hidden=false;toast('⚠ Enregistrement impossible sur cet appareil')}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const acc=id=>S.accounts.find(a=>a.id===id);
 const visOf=id=>S.visits.filter(v=>v.accountId===id).sort((a,b)=>b.date.localeCompare(a.date));
@@ -263,6 +280,7 @@ const depOfCp=cp=>{cp=String(cp||'');if(cp.startsWith('20'))return +cp<20200?'2A
 function repFor(cp){if(!cp)return '';const c=S.reps.find(r=>lst(sec(r).cp).includes(cp));if(c)return c;const d=depOfCp(cp);return S.reps.find(r=>lst(sec(r).dep).includes(d))||''}
 const detectBrands=s=>{const t=' '+norm(s).replace(/[^a-z0-9]+/g,' ')+' ';return (S.brands||[]).filter(b=>{const k=norm(b).replace(/[^a-z0-9]+/g,' ').trim();return k.length>1&&t.includes(' '+k+' ')})};
 const concurList=a=>csvl(a&&a.concur);
+const repChoices=cur=>SRV&&SRV.me.role!=='admin'?[SRV.me.name]:[...new Set([...S.reps,...(cur&&!S.reps.includes(cur)?[cur]:[])])];
 const known=()=>new Set(S.accounts.flatMap(a=>[a.siret,a.siren]).filter(Boolean));
 
 /* ---------- navigation ---------- */
@@ -422,7 +440,7 @@ function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{i
   w.append(lab,mk('Tout ce qui contient « '+nm.slice(0,40)+' »',()=>excludeWord(nm)),mk('Seulement cette entreprise (SIREN)',()=>{excludeResult(p);renderResults()}),mk('Annuler',()=>w.remove()));
   w.lastChild.className='btn s';b.parentNode.after(w);b.remove()});
  $('#more').hidden=!last||last.wide||last.multi||last.page>=last.total_pages;$('#csvR').hidden=!results.length;drawMap(list)}
-function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,concur:(p.det||detectBrands([p.all,p.nom,p.enseigne].join(' '))).join(', '),contact:p.dirigeant||'',tel:p.tel||'',email:p.email||'',site:p.site||'',src:p.src||'sirene',statut:'prospect',rep:repFor(p.cp)||S.me,notes:'',created:today()},extra||{});
+function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,concur:(p.det||detectBrands([p.all,p.nom,p.enseigne].join(' '))).join(', '),contact:p.dirigeant||'',tel:p.tel||'',email:p.email||'',site:p.site||'',src:p.src||'sirene',statut:'prospect',rep:(SRV&&SRV.me.role!=='admin')?SRV.me.name:(repFor(p.cp)||S.me),notes:'',created:today()},extra||{});
  S.accounts.push(a);save();todoOf(a);toast((a.statut==='client'?'Marqué « Déjà client »':a.star?'★ Potentiel':'Ajouté')+' · attribué à '+a.rep);return a}
 function starResult(p){const a=accOf(p,byKey());if(a){a.star=true;save();toast('★ Potentiel')}else addFromResult(p,{star:true})}
 function excludeWord(w){w=w.trim();if(!w)return;if(!S.excl.some(x=>norm(x)===norm(w)))S.excl.push(w);save();toast('« '+w+' » exclu partout en France');renderSettings();renderResults()}
@@ -474,7 +492,7 @@ function openAcc(id){const a=id?acc(id):{id:'',nom:'',statut:'prospect',rep:S.me
  <div><label>Prospection</label><label style="display:flex;gap:8px;align-items:center;font-weight:600;color:var(--ink);margin:6px 0"><input type="checkbox" name="star" class="cb"${a.star?' checked':''}> ★ Prospect potentiel</label></div>
  <div style="grid-column:1/-1"><label>Actions prévues</label><div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">${ACT.map(([k,l])=>`<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:400"><input type="checkbox" class="cb" name="t_${k}"${todoOf(a)[k]?' checked':''}> ${l}</label>`).join('')}<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400">pour le <input type="date" name="t_date" value="${esc(todoOf(a).date)}" style="width:auto"></label></div></div>
  <div><label>Contact</label><input name="contact" value="${esc(a.contact)}"></div>
- <div><label>Commercial</label><select name="rep">${S.reps.map(r=>`<option${r===a.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
+ <div><label>Commercial</label><select name="rep">${repChoices(a.rep).map(r=>`<option${r===a.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
  <div><label>Téléphone</label><input name="tel" type="tel" value="${esc(a.tel)}"></div>
  <div><label>E-mail</label><input name="email" type="email" value="${esc(a.email)}"></div>
  <div><label>Site web</label><input name="site" type="url" inputmode="url" placeholder="www.exemple.fr" value="${esc(a.site)}"></div>
@@ -483,10 +501,10 @@ function openAcc(id){const a=id?acc(id):{id:'',nom:'',statut:'prospect',rep:S.me
  <label>Concurrence (marques vendues, réseau, fournisseurs)</label><input name="concur" list="brandList" value="${esc(a.concur)}" placeholder="ex. Tollens, Gedimat">
  <label>Notes</label><textarea name="notes">${esc(a.notes)}</textarea>
  ${a.siren?`<p class="muted">SIRET ${esc(a.siret||a.siren)} · NAF ${esc(a.naf)} ${esc(NAFL[a.naf]||'')} · ${esc(EFF[a.effectif]||'')}</p>`:''}
- <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${id?`<button type="button" class="btn" id="aVis">+ Visite</button>${siteUrl(a.site)?`<a class="btn" href="${esc(siteUrl(a.site))}" target="_blank" rel="noopener">Ouvrir le site</a>`:`<a class="btn" href="${web(a)}" target="_blank" rel="noopener">Chercher le site</a>`}<a class="btn" href="${goo(a)}" target="_blank" rel="noopener">Google</a><a class="btn" href="${gm(a)}" target="_blank" rel="noopener">Itinéraire</a>${a.tel?`<a class="btn" href="tel:${esc(a.tel)}">Appeler ${esc(a.tel)}</a>`:''}<button type="button" class="btn d" id="aDel">Supprimer</button>`:''}</div></form>
+ <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${id?`<button type="button" class="btn" id="aVis">+ Visite</button>${siteUrl(a.site)?`<a class="btn" href="${esc(siteUrl(a.site))}" target="_blank" rel="noopener">Ouvrir le site</a>`:`<a class="btn" href="${web(a)}" target="_blank" rel="noopener">Chercher le site</a>`}<a class="btn" href="${goo(a)}" target="_blank" rel="noopener">Google</a><a class="btn" href="${gm(a)}" target="_blank" rel="noopener">Itinéraire</a>${a.tel?`<a class="btn" href="tel:${esc(a.tel)}">Appeler ${esc(a.tel)}</a>`:''}${SRV&&SRV.me.role!=='admin'?'':'<button type="button" class="btn d" id="aDel">Supprimer</button>'}`:''}</div></form>
  ${id?`<h3 style="margin-top:20px">Historique</h3><ul class="tl">${vs.map(v=>`<li><div class="d">${esc(fd(v.date))}<small>${esc(v.type)}</small></div><div>${esc(v.cr)||'<span class="muted">Sans compte-rendu</span>'}<div class="muted">${esc(v.rep)}${v.next?' · Suite : '+esc(v.next)+(v.nextDate?' le '+esc(fd(v.nextDate)):''):''}</div></div></li>`).join('')||'<li><span class="muted">Aucune visite</span></li>'}</ul>`:''}`);
  $('#fa').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));f.todo={visite:!!f.t_visite,appel:!!f.t_appel,mail:!!f.t_mail,date:f.t_date||''};['t_visite','t_appel','t_mail','t_date'].forEach(k=>delete f[k]);f.star=!!f.star||!!(f.todo.visite||f.todo.appel||f.todo.mail);if(id)Object.assign(a,f);else S.accounts.push(Object.assign({id:uid(),created:today()},f));save();dlg.close();toast('Compte enregistré');render()};
- if(id){$('#aVis').onclick=()=>openVis(null,id);$('#aDel').onclick=e=>{if(e.target.dataset.ok){S.accounts=S.accounts.filter(x=>x.id!==id);S.visits=S.visits.filter(v=>v.accountId!==id);save();dlg.close();render()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer la suppression'}}}}
+ if(id){$('#aVis').onclick=()=>openVis(null,id);if($('#aDel'))$('#aDel').onclick=e=>{if(e.target.dataset.ok){S.accounts=S.accounts.filter(x=>x.id!==id);S.visits=S.visits.filter(v=>v.accountId!==id);save();dlg.close();render()}else{e.target.dataset.ok=1;e.target.textContent='Confirmer la suppression'}}}}
 let curAcc=[];
 $('#newAcc').onclick=()=>openAcc(null);
 $('#cpMail').onclick=async()=>{const ok=curAcc.filter(a=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(a.email||'').trim())),miss=curAcc.filter(a=>!ok.includes(a));
@@ -507,7 +525,7 @@ function openVis(vid,accId,typ){const v=vid?S.visits.find(x=>x.id===vid):{date:t
  openDlg(vid?'Modifier la visite':'Saisir une visite',`<form id="fv">
  <label>Compte</label><select name="accountId" required>${S.accounts.slice().sort((a,b)=>a.nom.localeCompare(b.nom)).map(a=>`<option value="${a.id}"${a.id===v.accountId?' selected':''}>${esc(a.nom)} — ${esc(a.ville)}</option>`).join('')}</select>
  <div class="grid2"><div><label>Date</label><input type="date" name="date" value="${esc(v.date)}" required></div><div><label>Type</label><select name="type">${TYPES.map(t=>`<option${t===v.type?' selected':''}>${t}</option>`).join('')}</select></div>
- <div><label>Commercial</label><select name="rep">${S.reps.map(r=>`<option${r===v.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div><div><label>Nouveau statut du compte</label><select name="st"><option value="">Inchangé</option>${STAT.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div></div>
+ <div><label>Commercial</label><select name="rep">${repChoices(v.rep).map(r=>`<option${r===v.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div><div><label>Nouveau statut du compte</label><select name="st"><option value="">Inchangé</option>${STAT.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('')}</select></div></div>
  <label>Marques concurrentes vues (ajoutées à la fiche)</label><input name="seen" list="brandList" placeholder="ex. Zolpan, V33">
  <label>Compte-rendu</label><textarea name="cr" placeholder="Interlocuteur, besoins, produits présentés, volumes, concurrents…">${esc(v.cr)}</textarea>
  ${vid?'':`<div class="fup"><label style="margin-top:0">Suite à donner</label><div style="display:flex;flex-wrap:wrap;gap:14px">${ACT.map(([k])=>`<label style="display:flex;gap:6px;align-items:center;margin:0;color:var(--ink);font-weight:400"><input type="checkbox" class="cb" name="f_${k}"${typ&&FUP[k]&&(ACT.find(x=>x[0]===k)[2]===typ)&&false?' checked':''}> ${FUP[k]}</label>`).join('')}</div>
@@ -560,7 +578,7 @@ function renderProfiles(){$('#profList').innerHTML=S.profiles.map((x,i)=>`<div c
  $$('[data-pf]').forEach(x=>x.onchange=()=>{S.profiles[+x.dataset.i][x.dataset.pf]=x.value.trim();save();fillProf();toast('Profil enregistré')});
  $$('[data-pdup]').forEach(b=>b.onclick=()=>{const c=JSON.parse(JSON.stringify(S.profiles[+b.dataset.pdup]));c.id=uid();c.name+=' (copie)';S.profiles.push(c);save();renderProfiles();fillProf()});
  $$('[data-pdel]').forEach(b=>b.onclick=()=>{if(S.profiles.length<2)return toast('Gardez au moins un profil');if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer';return}S.profiles.splice(+b.dataset.pdel,1);if(!S.profiles.some(x=>x.id===S.prof))S.prof=S.profiles[0].id;save();renderProfiles();fillProf()})}
-function renderSettings(){renderProfiles();let sz=0;try{sz=(localStorage.getItem('crmp_v1')||'').length}catch(e){}$('#storeInfo').textContent=storeOk&&sz?`Enregistré sur cet appareil : ${S.accounts.length} comptes, ${S.visits.length} visites, ${(S.excl||[]).length+(S.exclSiren||[]).length} exclusions, ${(S.hide||[]).length} adresses masquées (${Math.round(sz/1024)} Ko).`:'⚠ Rien n’est enregistré sur cet appareil.';$('#brTxt').value=(S.brands||[]).join('\n');$('#brandList').innerHTML=(S.brands||[]).map(b=>`<option value="${esc(b)}">`).join('');$('#exclTxt').value=(S.excl||[]).join('\n');const hs=S.hide||[];const xs=S.exclSiren||[];$('#exclSir').innerHTML=(hs.length?'<p class="muted" style="margin-top:12px">Adresses masquées :</p><ul style="padding-left:18px">'+hs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} — ${esc(x.adr)} <button class="btn s" data-hr="${i}">Réafficher</button></li>`).join('')+'</ul>':'')+(xs.length?'<p class="muted" style="margin-top:12px">Entreprises exclues une par une :</p><ul style="padding-left:18px">'+xs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} <button class="btn s" data-xr="${i}">Réintégrer</button></li>`).join('')+'</ul>':'');
+let renderSettings=function(){renderProfiles();let sz=0;try{sz=(localStorage.getItem('crmp_v1')||'').length}catch(e){}$('#storeInfo').textContent=storeOk&&sz?`Enregistré sur cet appareil : ${S.accounts.length} comptes, ${S.visits.length} visites, ${(S.excl||[]).length+(S.exclSiren||[]).length} exclusions, ${(S.hide||[]).length} adresses masquées (${Math.round(sz/1024)} Ko).`:'⚠ Rien n’est enregistré sur cet appareil.';$('#brTxt').value=(S.brands||[]).join('\n');$('#brandList').innerHTML=(S.brands||[]).map(b=>`<option value="${esc(b)}">`).join('');$('#exclTxt').value=(S.excl||[]).join('\n');const hs=S.hide||[];const xs=S.exclSiren||[];$('#exclSir').innerHTML=(hs.length?'<p class="muted" style="margin-top:12px">Adresses masquées :</p><ul style="padding-left:18px">'+hs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} — ${esc(x.adr)} <button class="btn s" data-hr="${i}">Réafficher</button></li>`).join('')+'</ul>':'')+(xs.length?'<p class="muted" style="margin-top:12px">Entreprises exclues une par une :</p><ul style="padding-left:18px">'+xs.map((x,i)=>`<li style="margin:6px 0">${esc(x.nom)} <button class="btn s" data-xr="${i}">Réintégrer</button></li>`).join('')+'</ul>':'');
  $$('[data-hr]').forEach(b=>b.onclick=()=>{S.hide.splice(+b.dataset.hr,1);save();renderSettings();renderResults()});
  $$('[data-xr]').forEach(b=>b.onclick=()=>{S.exclSiren.splice(+b.dataset.xr,1);save();renderSettings();renderResults()});$('#repList').innerHTML=S.reps.map((r,i)=>{const s=sec(r);return `<div class="rep"><b>${esc(r)}</b>
   <div><label>Départements</label><input data-sf="dep" data-r="${i}" value="${esc(s.dep)}" placeholder="39, 25"></div>
@@ -577,7 +595,7 @@ $('#exclSave').onclick=()=>{S.excl=$('#exclTxt').value.split('\n').map(s=>s.trim
 $('#repAdd').onclick=()=>{const v=$('#repNew').value.trim();if(!v||S.reps.includes(v))return;S.reps.push(v);$('#repNew').value='';save();fillMe();renderSettings()};
 $('#expJ').onclick=()=>dl('crm-sauvegarde-'+today()+'.json',JSON.stringify(S,null,1),'application/json');
 $('#expC').onclick=()=>dl('portefeuille-'+today()+'.csv',csv([['Nom','Raison sociale','SIRET','NAF','Adresse','CP','Ville','Statut','Commercial','Contact','Téléphone','E-mail','Site web','Potentiel','Actions prévues','Pour le','Concurrence','Notes']].concat(S.accounts.map(a=>[a.nom,a.raison,a.siret,a.naf,a.adresse,a.cp,a.ville,(STL[a.statut]||[])[1],a.rep,a.contact,a.tel,a.email,a.site,a.star?'Oui':'',todoTxt(a),tMin(a)||todoOf(a).date,a.concur||'',a.notes]))),'text/csv');
-$('#impJ').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.accounts))throw 0;S=Object.assign({reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[]},j);save();fillMe();render();$('#setMsg').textContent='Sauvegarde restaurée.'}catch(x){$('#setMsg').textContent='Fichier non reconnu.'}};
+$('#impJ').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!Array.isArray(j.accounts))throw 0;if(SRV){importMerge(j);e.target.value='';return}S=Object.assign({reps:['Commercial 1'],me:'Commercial 1',accounts:[],visits:[]},j);save();fillMe();render();$('#setMsg').textContent='Sauvegarde restaurée.'}catch(x){$('#setMsg').textContent='Fichier non reconnu.'}};
 $('#wipe').onclick=e=>{if(e.target.dataset.ok){S={reps:S.reps,me:S.me,accounts:[],visits:[]};save();render();e.target.textContent='Tout effacer';delete e.target.dataset.ok;$('#setMsg').textContent='Données effacées.'}else{e.target.dataset.ok=1;e.target.textContent='Confirmer : tout effacer'}};
 $('#demo').onclick=()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return ymd(x)};
  if(S.reps.length<3){S.reps=['Julien Martin','Sophie Bernard','Karim Haddad'];S.sect={'Julien Martin':{dep:'39'},'Sophie Bernard':{dep:'25, 90'},'Karim Haddad':{dep:'70'}}}S.me=S.reps[0];
@@ -587,7 +605,77 @@ $('#demo').onclick=()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()+n);
  save();fillMe();render();$('#setMsg').textContent='Exemples chargés (fictifs).'};
 
 function render(){fillMe();fillMySec();fillProf();renderAccounts();renderVisits();renderBoard();renderSettings()}
-presets();fillMe();drawMap([]);show(location.hash.slice(1));
+presets();fillMe();drawMap([]);
+
+/* ================= Mode serveur (OVH) ================= */
+const CRM='api/';
+async function api(a,body){let r;try{r=await fetch(CRM+'?a='+a,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json','X-CRM':'1'}:{},body:body?JSON.stringify(body):undefined})}catch(e){throw Object.assign(new Error('Serveur injoignable (hors ligne ?)'),{net:true})}
+ let j=null;try{j=await r.json()}catch(e){}if(!j)throw Object.assign(new Error('Réponse du serveur illisible'),{status:r.status,noapi:true});if(!r.ok)throw Object.assign(new Error(j.error||('Erreur '+r.status)),{status:r.status});return j}
+const SETK=['profiles','excl','exclSiren','brands','hide'];
+let snapA=new Map(),snapV=new Map(),snapS={},lastTs=0,syncT=null,syncing=false,pollT=null,syncErr='';
+const pill=(t,err)=>{const p=$('#syncPill');p.hidden=!t;p.textContent=t;p.classList.toggle('err',!!err)};
+function applyUsers(us){SRV.users=us;const act=us.filter(u=>+u.active);S.reps=act.map(u=>u.name);S.sect={};act.forEach(u=>S.sect[u.name]={dep:u.dep||'',cp:u.cp||'',tel:u.tel||'',email:u.email||''});
+ if(SRV.me.role!=='admin'||!S.reps.includes(S.me))S.me=SRV.me.name}
+function applySettings(st){for(const k of SETK)if(st&&st[k]!==undefined&&JSON.stringify(S[k])===snapS[k]){S[k]=st[k];snapS[k]=JSON.stringify(st[k])}else if(st&&st[k]!==undefined&&snapS[k]===undefined){S[k]=st[k];snapS[k]=JSON.stringify(st[k])}}
+async function boot(){const j=await api('boot');SRV={me:j.me,users:[]};document.body.classList.add('srv');document.body.classList.toggle('rep',j.me.role!=='admin');
+ S.accounts=j.accounts;S.visits=j.visits;snapA=new Map(j.accounts.map(a=>[a.id,JSON.stringify(a)]));snapV=new Map(j.visits.map(v=>[v.id,JSON.stringify(v)]));
+ snapS={};for(const k of SETK)if(j.settings[k]!==undefined){S[k]=j.settings[k];snapS[k]=JSON.stringify(j.settings[k])}else snapS[k]=JSON.stringify(S[k]);
+ S.me=j.me.name;applyUsers(j.users);lastTs=j.ts;$('#auth').hidden=true;pill('● Synchronisé');
+ $('#meSel').disabled=j.me.role!=='admin';$('#meInfo').textContent=`Connecté : ${j.me.name} (${j.me.email}) · ${j.me.role==='admin'?'administrateur':'commercial'}`;
+ render();show(location.hash.slice(1));clearInterval(pollT);pollT=setInterval(poll,45000);
+ if(S.accounts.length===0&&j.me.role==='admin')toast('Base vide : Réglages → Restaurer pour importer la sauvegarde du prototype')}
+function queueSync(){pill('… Enregistrement');clearTimeout(syncT);syncT=setTimeout(doSync,500)}
+function diff(){const up={accounts:[],visits:[],delAccounts:[],delVisits:[],settings:{}},sa=new Map(),sv=new Map(),ss={};
+ const ia=new Set(S.accounts.map(a=>a.id)),iv=new Set(S.visits.map(v=>v.id));
+ S.accounts.forEach(a=>{const s=JSON.stringify(a);if(snapA.get(a.id)!==s){up.accounts.push(a);sa.set(a.id,s)}});
+ S.visits.forEach(v=>{const s=JSON.stringify(v);if(snapV.get(v.id)!==s){up.visits.push(v);sv.set(v.id,s)}});
+ for(const id of snapA.keys())if(!ia.has(id))up.delAccounts.push(id);for(const id of snapV.keys())if(!iv.has(id))up.delVisits.push(id);
+ for(const k of SETK){const s=JSON.stringify(S[k]);if(snapS[k]!==s&&(SRV.me.role==='admin'||k==='hide')){up.settings[k]=S[k];ss[k]=s}}
+ return {up,sa,sv,ss}}
+async function doSync(){if(syncing){syncT=setTimeout(doSync,800);return}const {up,sa,sv,ss}=diff();
+ if(!up.accounts.length&&!up.visits.length&&!up.delAccounts.length&&!up.delVisits.length&&!Object.keys(up.settings).length){pill('● Synchronisé');return}
+ syncing=true;try{const r=await api('sync',up);sa.forEach((s,id)=>snapA.set(id,s));sv.forEach((s,id)=>snapV.set(id,s));up.delAccounts.forEach(id=>snapA.delete(id));up.delVisits.forEach(id=>snapV.delete(id));Object.assign(snapS,ss);
+  syncErr='';pill(r.refused?'⚠ '+r.refused+' modification(s) refusée(s)':'● Synchronisé',!!r.refused);if(r.refused)setTimeout(poll,300)}
+ catch(e){syncErr=e.message;pill('⚠ Non enregistré — nouvel essai…',true);if(e.status===401)return askLogin('Votre session a expiré : reconnectez-vous.');syncT=setTimeout(doSync,15000)}finally{syncing=false}}
+async function poll(){if(!SRV||syncing||document.hidden)return;try{const j=await api('changes&since='+lastTs);const {sa,sv}=diff();let ch=false;
+  for(const d of j.deleted){if(d.kind==='a'&&!j.accounts.some(a=>a.id===d.id)){if(snapA.has(d.id)||S.accounts.some(a=>a.id===d.id)){S.accounts=S.accounts.filter(a=>a.id!==d.id);snapA.delete(d.id);ch=true}}
+   if(d.kind==='v'){if(S.visits.some(v=>v.id===d.id)){S.visits=S.visits.filter(v=>v.id!==d.id);snapV.delete(d.id);ch=true}}}
+  for(const a of j.accounts){if(sa.has(a.id))continue;const s=JSON.stringify(a);if(snapA.get(a.id)===s)continue;const i=S.accounts.findIndex(x=>x.id===a.id);if(i>=0)S.accounts[i]=a;else S.accounts.push(a);snapA.set(a.id,s);ch=true}
+  for(const v of j.visits){if(sv.has(v.id))continue;const s=JSON.stringify(v);if(snapV.get(v.id)===s)continue;const i=S.visits.findIndex(x=>x.id===v.id);if(i>=0)S.visits[i]=v;else S.visits.push(v);snapV.set(v.id,s);ch=true}
+  const before=JSON.stringify(SETK.map(k=>S[k]));applySettings(j.settings);if(before!==JSON.stringify(SETK.map(k=>S[k])))ch=true;
+  const ub=JSON.stringify(SRV.users);SRV.me=j.me;applyUsers(j.users);if(ub!==JSON.stringify(j.users))ch=true;lastTs=j.ts;if(!syncErr)pill('● Synchronisé');
+  if(ch&&!dlg.open){render();if(results.length)renderResults()}}
+ catch(e){if(e.status===401)askLogin('Votre session a expiré : reconnectez-vous.');else pill('⚠ Hors ligne',true)}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SRV)poll()});
+addEventListener('beforeunload',e=>{if(SRV&&(syncing||syncT&&$('#syncPill').textContent.startsWith('…')||syncErr)){e.preventDefault();e.returnValue=''}});
+let authMode='login';
+function askLogin(msg,setup){authMode=setup?'setup':'login';$('#auth').hidden=false;$('#authName').hidden=!setup;$('#aN').required=!!setup;
+ $('#authT').textContent=setup?'Créer le compte administrateur':'Connexion';$('#authD').textContent=setup?'Première ouverture : ce compte aura accès à tout et pourra créer les accès des commerciaux.':'';
+ $('#aP').autocomplete=setup?'new-password':'current-password';$('#authB').textContent=setup?'Créer et entrer':'Se connecter';$('#authM').textContent=msg||''}
+$('#authF').onsubmit=async e=>{e.preventDefault();const b=$('#authB');b.disabled=true;$('#authM').textContent='';
+ try{await api(authMode==='setup'?'setup':'login',{name:$('#aN').value.trim(),email:$('#aE').value.trim(),password:$('#aP').value});$('#aP').value='';await boot()}
+ catch(x){$('#authM').textContent=x.message}b.disabled=false};
+$('#logout').onclick=async()=>{await doSync();try{await api('logout',{})}catch(e){}location.reload()};
+$('#pwSave').onclick=async()=>{try{await api('password',{old:$('#pwOld').value,new:$('#pwNew').value});$('#pwOld').value=$('#pwNew').value='';toast('Mot de passe changé')}catch(e){toast(e.message)}};
+function urowH(u){const n=!u;u=u||{id:0,name:'',email:'',role:'rep',dep:'',cp:'',tel:'',active:1};return `<div><label>Nom</label><input data-u="name" value="${esc(u.name)}" placeholder="Prénom Nom"></div><div><label>E-mail (identifiant)</label><input data-u="email" type="email" value="${esc(u.email)}"></div>
+ <div><label>Rôle</label><select data-u="role"><option value="rep"${u.role==='rep'?' selected':''}>Commercial</option><option value="admin"${u.role==='admin'?' selected':''}>Administrateur</option></select></div>
+ <div><label>${n?'Mot de passe (10 car. min.)':'Nouveau mot de passe'}</label><input data-u="password" type="password" autocomplete="new-password" placeholder="${n?'':'laisser vide = inchangé'}"></div>
+ <div><label>Départements</label><input data-u="dep" value="${esc(u.dep)}" placeholder="39, 25"></div><div><label>Codes postaux</label><input data-u="cp" value="${esc(u.cp)}"></div><div><label>Téléphone</label><input data-u="tel" type="tel" value="${esc(u.tel)}"></div>
+ <div><label>Accès</label><label style="display:flex;gap:8px;align-items:center;margin:10px 0 0;color:var(--ink);font-weight:400"><input data-u="active" type="checkbox" class="cb"${+u.active?' checked':''}${n?' disabled':''}> Actif</label></div>
+ <div class="acts"><button class="btn ${n?'p':''} s" data-usave="${u.id}">${n?'Créer l’accès':'Enregistrer'}</button></div>`}
+function renderUsers(){if(!SRV||SRV.me.role!=='admin')return;$('#usrList').innerHTML=SRV.users.map(u=>`<div class="urow" data-uid="${u.id}">${urowH(u)}</div>`).join('');$('#usrNew').innerHTML=urowH(null);
+ $$('[data-usave]').forEach(b=>b.onclick=async()=>{const row=b.closest('.urow');const o={id:+b.dataset.usave};row.querySelectorAll('[data-u]').forEach(x=>o[x.dataset.u]=x.type==='checkbox'?x.checked:x.value.trim());if(!o.id)o.active=true;
+  b.disabled=true;try{await doSync();await api('user_save',o);toast(o.id?'Utilisateur enregistré':'Accès créé pour '+o.name+' : transmettez-lui son e-mail et son mot de passe');await poll();renderUsers()}catch(e){toast(e.message)}b.disabled=false})}
+function importMerge(j){const ia=new Set(S.accounts.map(a=>a.id)),iv=new Set(S.visits.map(v=>v.id));let na=0,nv=0;
+ (j.accounts||[]).forEach(a=>{if(a&&a.id&&!ia.has(a.id)){if(!S.reps.includes(a.rep))a.rep=S.me;S.accounts.push(a);na++}});
+ (j.visits||[]).forEach(v=>{if(v&&v.id&&!iv.has(v.id)&&S.accounts.some(a=>a.id===v.accountId)){S.visits.push(v);nv++}});
+ if(SRV.me.role==='admin')for(const k of SETK)if(Array.isArray(j[k])&&j[k].length){if(k==='profiles')S[k]=j[k];else{const cur=S[k]||[];j[k].forEach(x=>{if(!cur.some(c=>JSON.stringify(c)===JSON.stringify(x)))cur.push(x)});S[k]=cur}}
+ save();render();$('#setMsg').textContent=`Importé : ${na} comptes, ${nv} visites, réglages fusionnés.${j.sect&&Object.keys(j.sect).length?' Les secteurs du prototype ne sont pas repris : saisissez-les dans « Utilisateurs ».':''}`}
+const _rs=renderSettings;renderSettings=function(){_rs();renderUsers();if(SRV)$('#storeInfo').textContent=`Sur le serveur (visibles pour vous) : ${S.accounts.length} comptes, ${S.visits.length} visites.`};
+(async()=>{let st=null;if(location.protocol!=='file:'){try{st=await api('status')}catch(e){if(!e.noapi&&!e.net&&e.status)st={error:e.message}}}
+ if(!st){show(location.hash.slice(1));return}
+ if(st.error){document.body.classList.add('srv');$('#auth').hidden=false;$('#authF').innerHTML='<div class="logo2">Prospection terrain</div><h2>Serveur à configurer</h2><p>'+esc(st.error)+'</p>';return}
+ if(st.setup)return askLogin('',true);if(!st.user)return askLogin('');try{await boot()}catch(e){askLogin(e.message)}})();
 }
 </script>
 </body>
