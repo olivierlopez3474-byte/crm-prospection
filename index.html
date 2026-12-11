@@ -55,6 +55,7 @@ body:not(.srv) .srv-only,body:not(.srv) .srv-admin,body.srv .loc-only,body.rep .
   <div class="logo">Prospection terrain<span>Visites &amp; prospects</span></div>
   <button class="nv" data-v="prospects"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Prospects</button>
   <button class="nv" data-v="comptes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6"/></svg>Portefeuille</button>
+  <button class="nv" data-v="listes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.5"/><circle cx="4" cy="12" r="1.5"/><circle cx="4" cy="18" r="1.5"/></svg>Listes</button>
   <button class="nv" data-v="visites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Visites</button>
   <button class="nv adm-only" data-v="bord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Équipe</button>
   <button class="nv" data-v="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Réglages</button>
@@ -103,7 +104,7 @@ body:not(.srv) .srv-only,body:not(.srv) .srv-admin,body.srv .loc-only,body.rep .
 .pop{font:14px/1.4 Figtree,system-ui,sans-serif}.pop b{font-size:15px}.pop .acts{margin-top:8px}.pop .btn{color:var(--ink)}.pop .btn.p{color:#fff}.leaflet-popup-content-wrapper{background:var(--card);color:var(--ink)}
 </style>
 <section class="view" id="v-prospects">
-  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 3.0</div></div></div>
+  <div class="top"><div><h2>Trouver des prospects</h2><div class="muted">Base officielle INSEE Sirene + INPI, mise à jour quotidienne · version 3.1</div></div></div>
   <div class="sbox">
     <div class="seg" id="modeSeg" role="group" aria-label="Type de recherche" style="margin-bottom:8px;background:light-dark(#f6e3c6,#3a2a10)">
       <button data-m="naf" aria-pressed="true">Par codes NAF</button>
@@ -134,7 +135,8 @@ body:not(.srv) .srv-only,body:not(.srv) .srv-admin,body.srv .loc-only,body.rep .
     </div>
   </div>
   <div class="res">
-    <div><div class="filters" id="rFil" hidden><input id="rQ" type="search" placeholder="Filtrer : pneu, mécanique… (virgule = ou)" aria-label="Filtrer les résultats">
+    <div><div class="filters adm-only" id="rLstBox" style="align-items:center"><label for="rLst" style="margin:0;flex:0 0 auto">Ajouter les prospects à la liste :</label><select id="rLst"><option value="">Aucune (portefeuille seulement)</option></select><button class="btn s" id="rAddAll" hidden>Ajouter tous les résultats affichés</button></div>
+      <div class="filters" id="rFil" hidden><input id="rQ" type="search" placeholder="Filtrer : pneu, mécanique… (virgule = ou)" aria-label="Filtrer les résultats">
       <select id="rSrc" aria-label="Source"><option value="">Toutes sources</option><option value="sirene">Base officielle</option><option value="osm">OpenStreetMap</option></select>
       <select id="rSt" aria-label="Situation"><option value="">Tous</option><option value="new">Nouveaux (hors portefeuille)</option><option value="star">★ Étoilés</option><option value="client">Déjà clients</option><option value="own">En portefeuille</option></select></div>
       <div class="count" id="rCount"></div><div id="rList"><div class="empty">Choisissez une zone et une ou plusieurs activités, puis lancez la recherche.</div></div>
@@ -156,7 +158,7 @@ td.n{text-align:right;white-space:nowrap}
 </style>
 <section class="view" id="v-comptes">
   <div class="top"><div><h2>Portefeuille</h2><div class="muted" id="cSum"></div></div><div class="acts"><button class="btn" id="cpMail">Copier les e-mails</button><button class="btn p" id="newAcc">+ Nouveau compte</button></div></div>
-  <div class="filters"><input id="cQ" placeholder="Rechercher un nom, une ville, une marque concurrente…" aria-label="Rechercher"><select id="cSt" aria-label="Statut"><option value="">Tous statuts</option></select><select id="cRep" aria-label="Commercial"></select><select id="cStar" aria-label="Actions"><option value="">Tous les comptes</option><option value="pot">★ Potentiels</option><option value="visite">À visiter</option><option value="appel">À appeler</option><option value="mail">À contacter par e-mail</option><option value="none">★ Potentiels sans action</option></select></div>
+  <div class="filters"><input id="cQ" placeholder="Rechercher un nom, une ville, une marque concurrente…" aria-label="Rechercher"><select id="cSt" aria-label="Statut"><option value="">Tous statuts</option></select><select id="cRep" aria-label="Commercial"></select><select id="cLst" aria-label="Liste"><option value="">Toutes les listes</option></select><select id="cStar" aria-label="Actions"><option value="">Tous les comptes</option><option value="pot">★ Potentiels</option><option value="visite">À visiter</option><option value="appel">À appeler</option><option value="mail">À contacter par e-mail</option><option value="none">★ Potentiels sans action</option></select></div>
   <div class="bulk" id="bulk"><span id="bulkN"></span><button class="btn s" data-bk="visite">Cocher Visite</button><button class="btn s" data-bk="appel">Cocher Appel</button><button class="btn s" data-bk="mail">Cocher E-mail</button><label style="margin:0;display:flex;gap:6px;align-items:center">pour le <input type="date" id="bkDate" style="width:auto;min-height:36px;padding:4px 8px"></label><button class="btn s" data-bk="clear">Tout décocher</button></div>
   <table class="stack"><thead><tr><th>Entreprise</th><th>Ville</th><th>Statut</th><th>Commercial</th><th class="ck">Visite</th><th class="ck">Appel</th><th class="ck">E-mail</th><th>Pour le</th><th>Dernier contact</th></tr></thead><tbody id="cBody"></tbody></table>
 </section>
@@ -166,6 +168,21 @@ td.n{text-align:right;white-space:nowrap}
 .tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .tl .d{font-weight:800;font-size:15px;white-space:nowrap}.tl .d small{display:block;font-weight:400;color:var(--mute)}
 </style>
+<style>
+.lcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.lcard h3{margin:0}.lhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:start}
+.obj{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+.ob{font-size:14px}.ob b{font-size:20px}.ob .bar{height:8px;background:var(--line);border-radius:4px;margin-top:6px;overflow:hidden}.ob .bar i{display:block;height:100%;background:var(--pri)}.ob.done .bar i{background:var(--ok)}
+#tourMap{height:320px;border-radius:12px;border:1px solid var(--line);margin:10px 0}
+.tstep{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.tstep .n{width:30px;height:30px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-weight:800}
+.tpick{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.tpick label{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--ink);font-weight:400;font-size:15px}
+</style>
+<section class="view" id="v-listes">
+  <div class="top"><div><h2>Listes de prospection</h2><div class="muted" id="lSum">Des cibles préparées pour chaque commercial, avec objectifs et progression</div></div><div class="acts"><button class="btn" id="tourBtn">Préparer une tournée</button><button class="btn p adm-only" id="newList">+ Nouvelle liste</button></div></div>
+  <div class="filters"><select id="lRep" aria-label="Commercial"></select><select id="lState" aria-label="État"><option value="cur">En cours et à venir</option><option value="all">Toutes, y compris terminées</option></select></div>
+  <div id="lBox"></div>
+</section>
+
 <section class="view" id="v-visites">
   <div class="top"><div><h2>Visites</h2><div class="muted">Compte-rendus et relances</div></div><button class="btn p" id="newVis">+ Saisir une visite</button></div>
   <h3>À faire</h3><div id="todo"></div>
@@ -260,7 +277,7 @@ try{const r=localStorage.getItem('crmp_v1');if(r)S=Object.assign(S,JSON.parse(r)
 const DEF_PROF=[{id:'peinture',name:'Peinture',naf:'47.52A, 47.52B, 47.53Z, 46.73A, 46.73B, 46.74A, 46.75Z, 43.34Z',kw:'peinture, droguerie, couleurs, decoration, revetements',osm:'shop=paint, shop=doityourself, shop=hardware, shop=trade, shop=interior_decoration, craft=painter'},
  {id:'pneus',name:'Pneus',naf:'45.32Z, 45.31Z, 45.20A, 45.20B, 45.11Z, 45.40Z',kw:'pneu, pneus, pneumatique, pneumatiques',osm:'shop=tyres, shop=car_repair, shop=car, shop=motorcycle'}];
 if(!Array.isArray(S.profiles)||!S.profiles.length)S.profiles=JSON.parse(JSON.stringify(DEF_PROF));if(!S.profiles.some(x=>x.id===S.prof))S.prof=S.profiles[0].id;
-if(!S.sect||typeof S.sect!=='object')S.sect={};if(!Array.isArray(S.hide))S.hide=[];
+if(!S.sect||typeof S.sect!=='object')S.sect={};if(!Array.isArray(S.lists))S.lists=[];if(!Array.isArray(S.hide))S.hide=[];
 if(!Array.isArray(S.brands))S.brands=['Tollens','Zolpan','Seigneurie','Guittet','Sikkens','Ripolin','Dulux Valentine','Julien','V33','Unikalo','Théolaur','Onip','Chromologie','Tikkurila','Levis','Cromology','PPG','Allios','Comus','Mauler','Point P','Gedimat','Bigmat','Weldom','Mr Bricolage','Bricomarché','Brico Cash','Leroy Merlin','Castorama','Brico Dépôt','Tout Faire','Gamm Vert','Würth','Berner','Standox','Spies Hecker','Glasurit','R-M','Cromax','Axalta'];
 S.accounts.forEach(a=>{if(!a.todo){a.todo={visite:a.star&&(a.approche==='visite'||a.approche==='both'),appel:false,mail:a.star&&(a.approche==='mail'||a.approche==='both'),date:''}}});
 if(!Array.isArray(S.excl))S.excl=['Seigneurie','Chromologie'];if(!S.mig1){if(!S.excl.some(w=>String(w).toLowerCase().includes('chromologie')))S.excl.push('Chromologie');S.mig1=1}if(!Array.isArray(S.exclSiren))S.exclSiren=[];
@@ -284,7 +301,7 @@ const repChoices=cur=>SRV&&SRV.me.role!=='admin'?[SRV.me.name]:[...new Set([...S
 const known=()=>new Set(S.accounts.flatMap(a=>[a.siret,a.siren]).filter(Boolean));
 
 /* ---------- navigation ---------- */
-const VIEWS=['prospects','comptes','visites','bord','reglages'];
+const VIEWS=['prospects','listes','comptes','visites','bord','reglages'];
 function show(v){if(!VIEWS.includes(v))v='prospects';$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('.nv').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
  if(v==='prospects'&&map)setTimeout(()=>map.invalidateSize(),50);render()}
 $$('.nv').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});
@@ -421,7 +438,7 @@ function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{i
  if(ft)list=list.filter(p=>{const a=accOf(p,m);return ft==='new'?!a:ft==='star'?a&&a.star:ft==='client'?a&&a.statut==='client':!!a});
  const filt=list.length<total?` · filtre : ${list.length} sur ${total}`:'';$('#rFil').hidden=!results.length;
  $('#rCount').textContent=!last?'':last.multi?`Mots-clés ${terms().join(' · ')} : ${list.length} établissements affichés${last.errs.length?' · erreur : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:last.wide?`Recherche élargie : ${list.length} affichés (activités ${last.counts.naf} · mots-clés +${last.counts.kw} · OpenStreetMap +${last.counts.osm})${last.errs.length?' · source indisponible : '+last.errs.join(', '):''}${nComp?' · '+nComp+' concurrent(s) masqué(s)':''}`:`${(last.total_results||0).toLocaleString('fr-FR')} entreprises trouvées · ${list.length} établissements affichés${nComp?' · '+nComp+' concurrent'+(nComp>1?'s':'')+' masqué'+(nComp>1?'s':''):''}`;
- if(last&&filt)$('#rCount').textContent+=filt;if(last&&nHid)$('#rCount').textContent+=` · ${nHid} adresse(s) masquée(s)`;
+ if(last&&filt)$('#rCount').textContent+=filt;lastShown=list;{const L=curL(),ab=$('#rAddAll');ab.hidden=!L||!list.length;if(L&&!ab.dataset.ok)ab.textContent='Ajouter les '+list.length+' résultats affichés à « '+L.name+' »'}if(last&&nHid)$('#rCount').textContent+=` · ${nHid} adresse(s) masquée(s)`;
  $('#rList').innerHTML=list.length?list.map(p=>{const a=accOf(p,m),i=results.indexOf(p);return `<div class="card${a&&a.statut==='client'?' isc':''}${a&&a.star?' isst':''}"><h4>${esc(p.enseigne||p.nom)}</h4>
   ${p.enseigne?`<div class="muted">${esc(p.nom)}</div>`:''}<div class="meta">${esc(p.adresse)||'<i>Adresse non renseignée</i>'}<br>${p.src==='osm'?`<span class="tag g">OpenStreetMap${p.yr?' · info de '+esc(p.yr):''}</span> ${esc(p.kind)}${p.tel?' · ☎ <a href="tel:'+esc(p.tel.replace(/\s/g,''))+'">'+esc(p.tel)+'</a>':''}${p.email?' · ✉ <a href="mailto:'+esc(p.email)+'">'+esc(p.email)+'</a>':''}${p.yr&&+p.yr<new Date().getFullYear()-3?' · <span class="tag r">à vérifier, peut être ancien</span>':''}`:`<span class="tag">${esc(p.naf)}</span> ${esc(NAFL[p.naf]||'')} · ${esc(EFF[p.effectif]||'effectif n.c.')}${p.ei?' · <span class="tag g">Entrepreneur individuel</span>':''}${p.dirigeant?' · '+esc(p.dirigeant):''}${p.kw?' · <span class="tag g">mot-clé « '+esc(p.kw)+' »</span>':''}${perSiren[p.siren]>1?`<br><span class="tag a">${perSiren[p.siren]} établissements actifs de la même entreprise</span> ${p.siege?'siège · ':''}${p.ecreation?'ouvert en '+esc(p.ecreation.slice(0,4)):''}`:''}`}</div>
   ${(a?concurList(a):p.det||[]).length?`<div style="margin-bottom:6px"><span class="tag r">Concurrence : ${esc((a?concurList(a):p.det).join(', '))}</span></div>`:''}${a?`<div style="margin-bottom:8px">${stTag(a)} ${stars(a)} <span class="muted">· ${esc(a.rep)}</span></div>`:(repFor(p.cp)?`<div class="muted" style="margin-bottom:8px">Secteur de ${esc(repFor(p.cp))}</div>`:'')}
@@ -440,9 +457,9 @@ function renderResults(){const m=byKey();const perSiren={};results.forEach(x=>{i
   w.append(lab,mk('Tout ce qui contient « '+nm.slice(0,40)+' »',()=>excludeWord(nm)),mk('Seulement cette entreprise (SIREN)',()=>{excludeResult(p);renderResults()}),mk('Annuler',()=>w.remove()));
   w.lastChild.className='btn s';b.parentNode.after(w);b.remove()});
  $('#more').hidden=!last||last.wide||last.multi||last.page>=last.total_pages;$('#csvR').hidden=!results.length;drawMap(list)}
-function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,concur:(p.det||detectBrands([p.all,p.nom,p.enseigne].join(' '))).join(', '),contact:p.dirigeant||'',tel:p.tel||'',email:p.email||'',site:p.site||'',src:p.src||'sirene',statut:'prospect',rep:(SRV&&SRV.me.role!=='admin')?SRV.me.name:(repFor(p.cp)||S.me),notes:'',created:today()},extra||{});
- S.accounts.push(a);save();todoOf(a);toast((a.statut==='client'?'Marqué « Déjà client »':a.star?'★ Potentiel':'Ajouté')+' · attribué à '+a.rep);return a}
-function starResult(p){const a=accOf(p,byKey());if(a){a.star=true;save();toast('★ Potentiel')}else addFromResult(p,{star:true})}
+function addFromResult(p,extra){const a=Object.assign({id:uid(),siren:p.siren,siret:p.siret,nom:p.enseigne||p.nom,raison:p.nom,naf:p.naf,adresse:p.adresse,cp:p.cp,ville:p.ville,lat:p.lat,lng:p.lng,effectif:p.effectif,concur:(p.det||detectBrands([p.all,p.nom,p.enseigne].join(' '))).join(', '),contact:p.dirigeant||'',tel:p.tel||'',email:p.email||'',site:p.site||'',src:p.src||'sirene',statut:'prospect',rep:(SRV&&SRV.me.role!=='admin')?SRV.me.name:(curL()&&curL().rep)||repFor(p.cp)||S.me,notes:'',created:today()},extra||{});
+ S.accounts.push(a);if(a.statut!=='client')toList(a);save();todoOf(a);toast((a.statut==='client'?'Marqué « Déjà client »':a.star?'★ Potentiel':'Ajouté')+' · attribué à '+a.rep);return a}
+function starResult(p){let a=accOf(p,byKey());if(a){a.star=true;toList(a);save();toast('★ Potentiel'+(curL()?' · ajouté à « '+curL().name+' »':''))}else{a=addFromResult(p,{star:true})}}
 function excludeWord(w){w=w.trim();if(!w)return;if(!S.excl.some(x=>norm(x)===norm(w)))S.excl.push(w);save();toast('« '+w+' » exclu partout en France');renderSettings();renderResults()}
 function excludeResult(p){S.exclSiren=S.exclSiren||[];if(!S.exclSiren.some(x=>x.siren===p.siren))S.exclSiren.push({siren:p.siren,nom:p.nom});save();toast(p.nom+' exclu des recherches');renderSettings()}
 
@@ -469,11 +486,11 @@ $('#csvR').onclick=()=>dl('prospects-'+today()+'.csv',csv([['Source','SIREN','SI
 /* ---------- portefeuille ---------- */
 $('#cSt').innerHTML+=STAT.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join('');
 $('#vType').innerHTML+=TYPES.map(t=>`<option>${t}</option>`).join('');
-['#cQ','#cSt','#cRep','#cStar'].forEach(s=>$(s).oninput=renderAccounts);
+['#cQ','#cSt','#cRep','#cStar','#cLst'].forEach(s=>$(s).oninput=renderAccounts);
 const tag=st=>{const s=STL[st]||STL.prospect;return `<span class="tag ${s[2]}">${s[1]}</span>`};
 function nextOf(id){return visOf(id).find(v=>v.nextDate&&!v.done)}
-function renderAccounts(){const q=$('#cQ').value.toLowerCase(),st=$('#cSt').value,rp=$('#cRep').value,sr=$('#cStar').value;
- const list=S.accounts.filter(a=>(!st||a.statut===st)&&(!rp||a.rep===rp)&&(!sr||(sr==='pot'?a.star:sr==='none'?a.star&&!todoTxt(a):todoOf(a)[sr]))&&(!q||(a.nom+' '+a.ville+' '+(a.raison||'')+' '+(a.concur||'')).toLowerCase().includes(q))).sort((a,b)=>(b.star?1:0)-(a.star?1:0)||a.nom.localeCompare(b.nom));
+function renderAccounts(){const q=$('#cQ').value.toLowerCase(),st=$('#cSt').value,rp=$('#cRep').value,sr=$('#cStar').value,cl=$('#cLst').value;const cls=cl?new Set((lstById(cl)||{}).ids||[]):null;
+ const list=S.accounts.filter(a=>(!cls||cls.has(a.id))&&(!st||a.statut===st)&&(!rp||a.rep===rp)&&(!sr||(sr==='pot'?a.star:sr==='none'?a.star&&!todoTxt(a):todoOf(a)[sr]))&&(!q||(a.nom+' '+a.ville+' '+(a.raison||'')+' '+(a.concur||'')).toLowerCase().includes(q))).sort((a,b)=>(b.star?1:0)-(a.star?1:0)||a.nom.localeCompare(b.nom));
  curAcc=list;$('#cSum').textContent=`${S.accounts.length} comptes · ${S.accounts.filter(a=>a.statut==='client').length} clients · ${S.accounts.filter(a=>a.statut==='prospect').length} prospects · ${S.accounts.filter(a=>a.star).length} potentiels · ${S.accounts.filter(a=>todoTxt(a)).length} avec actions`;$('#bulkN').textContent=list.length+' compte(s) affiché(s) :';
  $('#cBody').innerHTML=list.length?list.map(a=>{const lv=visOf(a.id)[0],nx=nextOf(a.id);return `<tr class="click" data-id="${a.id}"><td><b>${a.star?'<span style="color:#c99700">★</span> ':''}${esc(a.nom)}</b>${nx?'<div class="muted">Suite : '+esc(fd(nx.nextDate)+' · '+nx.next)+'</div>':''}${a.concur?'<div class="muted" style="color:var(--bad)">Concurrence : '+esc(a.concur)+'</div>':''}</td><td>${esc(a.ville)}</td><td>${stTag(a)}</td><td>${esc(a.rep)}</td>${ACT.map(([k])=>`<td class="ck"><input type="checkbox" class="cb" data-tk="${k}" data-ta="${a.id}"${todoOf(a)[k]?' checked':''} aria-label="${k}"></td>`).join('')}<td><input type="date" class="dt${tMin(a)&&tMin(a)<today()?' late':''}" data-td="${a.id}" value="${esc(tMin(a)||todoOf(a).date)}" aria-label="Pour le"></td><td>${lv?esc(fd(lv.date)+' · '+lv.type):'—'}</td></tr>`}).join(''):`<tr><td colspan="9"><div class="empty">Aucun compte. Ajoutez des prospects depuis la recherche, ou créez un compte.</div></td></tr>`;
  $$('#cBody tr[data-id]').forEach(r=>r.onclick=e=>{if(e.target.closest('input'))return;openAcc(r.dataset.id)});
@@ -604,14 +621,119 @@ $('#demo').onclick=()=>{const d=n=>{const x=new Date();x.setDate(x.getDate()+n);
   S.visits.push({id:uid(),accountId:id,date:d(-20+i*3),type:i%2?'Appel':'Visite',rep:S.reps[r],cr:'Exemple de compte-rendu : présentation de la gamme, besoins identifiés.',next:i%3?'Envoyer un devis':'Relancer',nextDate:d(-3+i*3)})});
  save();fillMe();render();$('#setMsg').textContent='Exemples chargés (fictifs).'};
 
-function render(){fillMe();fillMySec();fillProf();renderAccounts();renderVisits();renderBoard();renderSettings()}
+/* ---------- listes de prospection ---------- */
+const lstById=id=>(S.lists||[]).find(l=>l.id===id);
+const curL=()=>{const s=document.getElementById('rLst');return s&&s.value?lstById(s.value):null};
+function toList(a){const L=curL();if(!L||!a)return;L.ids=L.ids||[];if(!L.ids.includes(a.id))L.ids.push(a.id)}
+const isMgr=()=>!SRV||SRV.me.role==='admin';
+function visibleLists(){return (S.lists||[]).filter(l=>isMgr()||l.rep===S.me)}
+function fillListSel(){const ls=visibleLists();const o=ls.map(l=>`<option value="${esc(l.id)}">${esc(l.name)} — ${esc(l.rep)}</option>`).join('');
+ [['#cLst','<option value="">Toutes les listes</option>'],['#rLst','<option value="">Aucune (portefeuille seulement)</option>']].forEach(([s,first])=>{const e=$(s);if(!e)return;const v=e.value;e.innerHTML=first+o;if(ls.some(l=>l.id===v))e.value=v});
+ const lr=$('#lRep');if(lr){const v=lr.value;lr.innerHTML=(isMgr()?'<option value="">Tous les commerciaux</option>':'')+S.reps.filter(r=>isMgr()||r===S.me).map(r=>`<option>${esc(r)}</option>`).join('');lr.value=isMgr()?v:S.me}}
+const OBJ=[['visite','Visites','Visite'],['appel','Appels','Appel'],['mail','E-mails','E-mail'],['client','Nouveaux clients','']];
+function lstProg(L){const ids=new Set(L.ids||[]);const inP=d=>d&&(!L.start||d>=L.start)&&(!L.end||d<=L.end);
+ const vs=S.visits.filter(v=>ids.has(v.accountId)&&inP(v.date));const accs=S.accounts.filter(a=>ids.has(a.id));
+ const p={visite:vs.filter(v=>v.type==='Visite').length,appel:vs.filter(v=>v.type==='Appel').length,mail:vs.filter(v=>v.type==='E-mail').length,
+  client:accs.filter(a=>a.statut==='client'&&inP(a.wonDate)).length,n:ids.size,seen:accs.length,
+  untouched:accs.filter(a=>!S.visits.some(v=>v.accountId===a.id)&&a.statut!=='client'&&a.statut!=='perdu'&&a.statut!=='inactif').length,
+  closed:accs.filter(a=>a.statut==='perdu'||a.statut==='inactif').length,planned:accs.filter(a=>todoTxt(a)).length};return p}
+function renderLists(){const box=$('#lBox');if(!box)return;const rp=$('#lRep').value,all=$('#lState').value==='all',t=today();
+ const ls=visibleLists().filter(l=>(!rp||l.rep===rp)&&(all||!l.end||l.end>=t)).sort((a,b)=>(a.end||'9999').localeCompare(b.end||'9999'));
+ $('#lSum').textContent=ls.length?`${ls.length} liste(s) affichée(s)`:'Des cibles préparées pour chaque commercial, avec objectifs et progression';
+ box.innerHTML=ls.length?ls.map(L=>{const p=lstProg(L),o=L.obj||{};const pf=(S.profiles||[]).find(x=>x.id===L.prof);
+  const left=L.end?Math.ceil((pd(L.end)-pd(t))/864e5):null;
+  return `<div class="lcard"><div class="lhead"><div><h3>${esc(L.name)}</h3><div class="muted">${esc(L.rep)}${pf?' · profil '+esc(pf.name):''}${L.start||L.end?' · '+(L.start?'du '+esc(fd(L.start))+' ':'')+(L.end?'au '+esc(fd(L.end)):''):''}${left!==null?(left<0?' · <b style="color:var(--bad)">terminée</b>':' · '+left+' jour(s) restant(s)'):''}</div>${L.note?`<div style="margin-top:6px">${esc(L.note)}</div>`:''}</div>
+   <div class="acts"><button class="btn s p" data-lv="${esc(L.id)}">Voir les ${p.n} comptes</button><button class="btn s" data-lt="${esc(L.id)}">Tournée</button>${isMgr()?`<button class="btn s" data-lc="${esc(L.id)}">Cibler dans la recherche</button><button class="btn s" data-le="${esc(L.id)}">Modifier</button>`:''}</div></div>
+   <div class="obj">${OBJ.map(([k,l])=>{const g=+o[k]||0,v=p[k];if(!g&&!v)return '';const pc=g?Math.min(100,Math.round(v/g*100)):100;return `<div class="ob${g&&v>=g?' done':''}"><b>${v}</b>${g?' / '+g:''} <span class="muted">${l}</span><div class="bar"><i style="width:${pc}%"></i></div></div>`}).join('')||'<div class="muted">Aucun objectif chiffré.</div>'}</div>
+   <div class="muted">${p.n} compte(s) dans la liste · ${p.untouched} jamais contacté(s) · ${p.planned} avec une action prévue · ${p.closed} piste(s) close(s)${p.seen<p.n?` · ${p.n-p.seen} compte(s) suivis par un autre commercial`:''}</div></div>`}).join(''):
+  `<div class="empty">${isMgr()?'Aucune liste. Créez-en une avec « + Nouvelle liste », puis ajoutez-y des prospects depuis la recherche.':'Aucune liste ne vous est attribuée pour le moment.'}</div>`;
+ $$('[data-lv]').forEach(b=>b.onclick=()=>{$('#cLst').value=b.dataset.lv;$('#cStar').value='';$('#cSt').value='';$('#cRep').value='';location.hash='comptes';renderAccounts()});
+ $$('[data-lt]').forEach(b=>b.onclick=()=>openTour(b.dataset.lt));
+ $$('[data-le]').forEach(b=>b.onclick=()=>openList(b.dataset.le));
+ $$('[data-lc]').forEach(b=>b.onclick=()=>{const L=lstById(b.dataset.lc);$('#rLst').value=L.id;if(L.prof&&S.profiles.some(x=>x.id===L.prof)){S.prof=L.prof;fillProf()}
+  const s=sec(L.rep);if(s.dep||s.cp){$('#fDep').value=s.dep;$('#fCp').value=s.cp;$$('.seg:not(#modeSeg) button').forEach(x=>{if(x.dataset.z===(s.dep?'dep':'cp'))x.click()})}
+  location.hash='prospects';toast('Les prospects marqués ★ iront dans « '+L.name+' »')})}
+['#lRep','#lState'].forEach(s=>$(s).oninput=renderLists);
+function openList(id){const L=id?lstById(id):{name:'',rep:S.me,prof:S.prof,start:today(),end:'',obj:{},note:'',ids:[]};
+ openDlg(id?'Modifier la liste':'Nouvelle liste de prospection',`<form id="fl"><div class="grid2">
+ <div><label>Nom</label><input name="name" required value="${esc(L.name)}" placeholder="ex. Peintres Jura – janvier"></div>
+ <div><label>Commercial</label><select name="rep">${S.reps.map(r=>`<option${r===L.rep?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
+ <div><label>Profil de recherche</label><select name="prof">${(S.profiles||[]).map(x=>`<option value="${esc(x.id)}"${x.id===L.prof?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+ <div><label>Du</label><input type="date" name="start" value="${esc(L.start)}"></div><div><label>Au</label><input type="date" name="end" value="${esc(L.end)}"></div></div>
+ <label>Objectifs sur la période</label><div class="grid2">${OBJ.map(([k,l])=>`<div><label style="margin-top:0">${l}</label><input type="number" min="0" inputmode="numeric" name="o_${k}" value="${esc((L.obj||{})[k]||'')}"></div>`).join('')}</div>
+ <label>Consigne pour le commercial</label><textarea name="note" placeholder="ex. Priorité aux magasins indépendants, présenter la gamme façade">${esc(L.note)}</textarea>
+ ${id&&L.ids&&L.ids.length?`<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:400"><input type="checkbox" class="cb" name="reassign"> Attribuer aussi les ${L.ids.length} comptes de la liste à ce commercial</label>`:''}
+ <div class="acts" style="margin-top:12px"><button class="btn p">Enregistrer</button>${id?'<button type="button" class="btn d" id="lDel">Supprimer la liste</button>':''}</div>
+ <p class="note">Supprimer une liste ne supprime aucun compte ni aucune visite.</p></form>`);
+ $('#fl').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const o={};OBJ.forEach(([k])=>{const v=parseInt(f['o_'+k],10);if(v>0)o[k]=v});
+  const d={name:f.name.trim(),rep:f.rep,prof:f.prof,start:f.start,end:f.end,obj:o,note:f.note.trim()};
+  if(id){Object.assign(L,d);if(f.reassign)S.accounts.forEach(a=>{if(L.ids.includes(a.id))a.rep=d.rep})}else S.lists.push(Object.assign({id:uid(),ids:[],created:today()},d));
+  save();dlg.close();toast('Liste enregistrée');render()};
+ if(id)$('#lDel').onclick=e=>{if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='Confirmer la suppression';return}S.lists=S.lists.filter(x=>x.id!==id);save();dlg.close();render()}}
+$('#newList').onclick=()=>openList(null);
+let lastShown=[];
+$('#rLst').onchange=()=>{if(results.length)renderResults()};
+$('#rAddAll').onclick=e=>{const L=curL();if(!L||!lastShown.length)return;const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer : ajouter '+lastShown.length+' prospects à « '+L.name+' »';return}delete b.dataset.ok;
+ const m=byKey();let n=0;lastShown.forEach(p=>{let a=accOf(p,m);if(a){if(a.statut==='client')return;a.star=true;toList(a)}else{a=addFromResult(p,{star:true});m.set(a.siret,a)}n++});save();toast(n+' prospect(s) ajouté(s) à « '+L.name+' »');renderResults();render()};
+
+/* ---------- tournées ---------- */
+const hav=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);const s=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(s))};
+async function geocode(q){try{const r=await fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q='+encodeURIComponent(q));const j=await r.json();const c=j.features&&j.features[0]&&j.features[0].geometry.coordinates;return c?[c[1],c[0]]:null}catch(e){return null}}
+function orderStops(start,pts){const rest=pts.slice(),out=[];let cur=start;while(rest.length){let bi=0,bd=1e9;rest.forEach((p,i)=>{const d=hav(cur,p.ll);if(d<bd){bd=d;bi=i}});cur=rest[bi].ll;out.push(rest.splice(bi,1)[0])}
+ const len=r=>r.reduce((s,p,i)=>s+hav(i?r[i-1].ll:start,p.ll),0);let best=out,imp=true,guard=0;
+ while(imp&&guard++<50){imp=false;for(let i=0;i<best.length-1;i++)for(let k=i+1;k<best.length;k++){const c=best.slice(0,i).concat(best.slice(i,k+1).reverse(),best.slice(k+1));if(len(c)+1e-9<len(best)){best=c;imp=true}}}return best}
+let tourMap=null;
+function openTour(lid){const L=lid?lstById(lid):null;const t=today();
+ const rep=L?L.rep:S.me;
+ const pool=S.accounts.filter(a=>(L?(L.ids||[]).includes(a.id):(isMgr()?true:a.rep===S.me))&&a.statut!=='perdu'&&a.statut!=='inactif');
+ const pre=a=>{const tt=todoOf(a);return tt.visite&&(!tDate(a,'visite')||tDate(a,'visite')<=t)};
+ pool.sort((a,b)=>(pre(b)-pre(a))||String(a.ville).localeCompare(String(b.ville))||a.nom.localeCompare(b.nom));
+ openDlg(L?'Tournée — '+L.name:'Préparer une tournée',`<div class="grid2"><div><label>Jour de la tournée</label><input type="date" id="tDay" value="${t}"></div>
+ <div><label>Départ</label><select id="tFrom"><option value="pos">Ma position actuelle</option><option value="adr">Une adresse…</option><option value="first">Le premier compte choisi</option></select><input id="tAdr" placeholder="Adresse de départ (ex. dépôt, domicile)" hidden style="margin-top:6px"></div></div>
+ <label>Comptes à visiter (${pool.length} disponibles${isMgr()&&!L?'':' · '+esc(rep)})</label>
+ <div class="filters" style="margin:6px 0"><input id="tQ" placeholder="Filtrer par nom ou ville"><button type="button" class="btn s" id="tNone">Tout décocher</button></div>
+ <div class="tpick" id="tPick">${pool.map(a=>`<label data-tq="${esc(norm(a.nom+' '+a.ville))}"><input type="checkbox" class="cb" value="${esc(a.id)}"${pre(a)?' checked':''}> <span><b>${esc(a.nom)}</b> <span class="muted">${esc(a.ville||'')}${todoOf(a).visite?' · visite prévue'+(tDate(a,'visite')?' le '+esc(fd(tDate(a,'visite'))):''):''}</span></span></label>`).join('')||'<span class="muted">Aucun compte. Ajoutez des prospects à vos listes ou cochez « Visite » dans le portefeuille.</span>'}</div>
+ <div class="acts" style="margin-top:10px"><button class="btn p" id="tGo">Calculer l'itinéraire</button></div><div id="tOut"></div>`);
+ $('#tFrom').onchange=e=>$('#tAdr').hidden=e.target.value!=='adr';
+ $('#tQ').oninput=e=>{const q=norm(e.target.value);$$('#tPick label').forEach(l=>l.hidden=q&&!l.dataset.tq.includes(q))};
+ $('#tNone').onclick=()=>$$('#tPick input').forEach(c=>c.checked=false);
+ $('#tGo').onclick=async()=>{const ids=$$('#tPick input:checked').map(c=>c.value);const out=$('#tOut');if(ids.length<1){out.innerHTML='<p class="muted">Cochez au moins un compte.</p>';return}
+  if(ids.length>25){out.innerHTML='<p class="muted">25 comptes maximum par tournée.</p>';return}
+  const b=$('#tGo');b.disabled=true;b.textContent='Localisation des adresses…';const miss=[];const stops=[];
+  for(const id of ids){const a=acc(id);if(!a)continue;if(!(+a.lat&&+a.lng)){const g=await geocode([a.adresse,a.cp,a.ville].filter(Boolean).join(' '));if(g){a.lat=g[0];a.lng=g[1]}}
+   if(+a.lat&&+a.lng)stops.push({a,ll:[+a.lat,+a.lng]});else miss.push(a.nom)}
+  if(miss.length)save();
+  let start=null,startLbl='';const fm=$('#tFrom').value;
+  try{if(fm==='pos'){const c=await getPos();start=[c.latitude,c.longitude];startLbl='Ma position'}else if(fm==='adr'&&$('#tAdr').value.trim()){start=await geocode($('#tAdr').value.trim());startLbl=$('#tAdr').value.trim()}}catch(e){toast('Position indisponible : départ au premier compte')}
+  if(!stops.length){b.disabled=false;b.textContent="Calculer l'itinéraire";out.innerHTML='<p class="muted">Aucune adresse localisable.</p>';return}
+  if(!start){start=stops[0].ll;startLbl=stops[0].a.nom}
+  const ord=orderStops(start,stops);let km=0;const legs=ord.map((s,i)=>{const d=hav(i?ord[i-1].ll:start,s.ll)*1.3;km+=d;return d});
+  const h=km/55+ord.length*0.5;const ll=x=>x[0].toFixed(5)+','+x[1].toFixed(5);
+  const parts=[];let o=start;for(let i=0;i<ord.length;i+=10){const seg=ord.slice(i,i+10);const dest=seg[seg.length-1];const wp=seg.slice(0,-1).map(s=>ll(s.ll)).join('|');
+   parts.push(`https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${ll(o)}&destination=${ll(dest.ll)}${wp?'&waypoints='+encodeURIComponent(wp):''}`);o=dest.ll}
+  b.disabled=false;b.textContent="Recalculer l'itinéraire";
+  out.innerHTML=`<div id="tourMap"></div><p><b>${ord.length} arrêt(s)</b> · environ <b>${Math.round(km)} km</b> · environ <b>${Math.floor(h)} h ${String(Math.round((h%1)*60)).padStart(2,'0')}</b> avec 30 min par visite <span class="muted">(estimation à vol d'oiseau majorée)</span></p>
+   ${miss.length?`<p class="note" style="color:var(--bad)">Adresse introuvable, non placée : ${esc(miss.join(', '))}</p>`:''}
+   <div class="tstep"><span class="n" style="background:var(--mute)">D</span><div>${esc(startLbl)}</div><span></span></div>
+   ${ord.map((s,i)=>`<div class="tstep"><span class="n">${i+1}</span><div><b>${esc(s.a.nom)}</b><div class="muted">${esc(s.a.adresse||s.a.ville||'')}${s.a.tel?' · '+esc(s.a.tel):''}</div></div><span class="muted">${Math.round(legs[i])} km</span></div>`).join('')}
+   <div class="acts" style="margin-top:12px">${parts.map((u,i)=>`<a class="btn ${i?'':'p'}" href="${esc(u)}" target="_blank" rel="noopener">Ouvrir dans Google Maps${parts.length>1?' (partie '+(i+1)+'/'+parts.length+')':''}</a>`).join('')}<button class="btn" id="tPlan">Planifier ces visites le ${esc(fd($('#tDay').value||t))}</button></div>`;
+  $('#tPlan').onclick=()=>{const d=$('#tDay').value||t;ord.forEach(s=>{const tt=todoOf(s.a);tt.visite=true;tt['d_visite']=d;tt['l_visite']=tt['l_visite']||'Visite'});save();toast(ord.length+' visite(s) planifiée(s) le '+fd(d));render()};
+  setTimeout(()=>{if(!window.L)return;if(tourMap){tourMap.remove();tourMap=null}tourMap=L.map('tourMap');L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(tourMap);
+   const pts=[start].concat(ord.map(s=>s.ll));L.polyline(pts,{color:'#0b5d63',weight:3,opacity:.7,dashArray:'6 6'}).addTo(tourMap);
+   L.marker(start,{icon:L.divIcon({className:'',html:'<span class="n" style="display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#5d666b;color:#fff;font-weight:800">D</span>',iconSize:[26,26]})}).addTo(tourMap);
+   ord.forEach((s,i)=>{const mk=L.marker(s.ll,{icon:L.divIcon({className:'',html:`<span style="display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#0b5d63;color:#fff;font-weight:800;border:2px solid #fff">${i+1}</span>`,iconSize:[26,26]})}).addTo(tourMap);const d=document.createElement('div');d.textContent=(i+1)+'. '+s.a.nom;mk.bindPopup(d)});
+   tourMap.fitBounds(pts,{padding:[30,30],maxZoom:13})},60)};
+}
+$('#tourBtn').onclick=()=>openTour(null);
+
+function render(){fillMe();fillMySec();fillProf();fillListSel();renderLists();renderAccounts();renderVisits();renderBoard();renderSettings()}
 presets();fillMe();drawMap([]);
 
 /* ================= Mode serveur (OVH) ================= */
 const CRM='api/';
 async function api(a,body){let r;try{r=await fetch(CRM+'?a='+a,{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json','X-CRM':'1'}:{},body:body?JSON.stringify(body):undefined})}catch(e){throw Object.assign(new Error('Serveur injoignable (hors ligne ?)'),{net:true})}
  let j=null;try{j=await r.json()}catch(e){}if(!j)throw Object.assign(new Error('Réponse du serveur illisible'),{status:r.status,noapi:true});if(!r.ok)throw Object.assign(new Error(j.error||('Erreur '+r.status)),{status:r.status});return j}
-const SETK=['profiles','excl','exclSiren','brands','hide'];
+const SETK=['profiles','excl','exclSiren','brands','hide','lists'];
 let snapA=new Map(),snapV=new Map(),snapS={},lastTs=0,syncT=null,syncing=false,pollT=null,syncErr='';
 const pill=(t,err)=>{const p=$('#syncPill');p.hidden=!t;p.textContent=t;p.classList.toggle('err',!!err)};
 function applyUsers(us){SRV.users=us;const act=us.filter(u=>+u.active);S.reps=act.map(u=>u.name);S.sect={};act.forEach(u=>S.sect[u.name]={dep:u.dep||'',cp:u.cp||'',tel:u.tel||'',email:u.email||''});
