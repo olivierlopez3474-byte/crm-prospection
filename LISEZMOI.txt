@@ -1,0 +1,14 @@
+PROSPECTION TERRAIN — CRM des commerciaux (version équipe, PHP + MySQL)
+
+Ce dépôt est déployé tel quel dans le dossier « crm » de l'hébergement OVH
+« Application Innova » : https://crm.innova-app.fr
+
+  index.html            l'application (PC, tablette, téléphone)
+  .htaccess             force le HTTPS
+  api/index.php         l'API (connexions, enregistrement, droits)
+  api/.htaccess         protège le fichier de réglages
+  api/config.sample.php modèle de réglages
+
+Le fichier api/config.php (accès à la base MySQL) n'est PAS dans ce dépôt :
+il est créé une seule fois sur le serveur et n'est jamais écrasé par un déploiement.
+Les tables de la base se créent toutes seules au premier lancement.

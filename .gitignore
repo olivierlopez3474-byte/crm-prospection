@@ -1,1 +1,4 @@
-ovh/api/config.php
+api/config.php
+diag.php
+version.php
+.ovhconfig
