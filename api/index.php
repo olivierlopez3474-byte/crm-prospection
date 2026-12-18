@@ -17,6 +17,11 @@ if (!is_file(__DIR__ . '/config.php')) fail('Fichier api/config.php manquant : c
 require __DIR__ . '/config.php';
 
 $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+// sessions dans un dossier propre au CRM (18/12/2026) : le dossier commun des sessions de l'hébergement OVH
+// est vidé au bout d'environ 24 min → déconnexions ; ici les sessions vivent 30 jours
+$dirSess = __DIR__ . '/sessions';
+if (!is_dir($dirSess)) { @mkdir($dirSess, 0700, true); @file_put_contents($dirSess . '/.htaccess', "Require all denied\n"); }
+if (is_dir($dirSess) && is_writable($dirSess)) session_save_path($dirSess);
 session_name('CRMSESS');
 session_set_cookie_params(['lifetime' => 60 * 60 * 24 * 30, 'path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Strict']);
 ini_set('session.gc_maxlifetime', (string) (60 * 60 * 24 * 30));
